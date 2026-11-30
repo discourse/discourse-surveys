@@ -5,3 +5,21 @@
 # https://translate.discourse.org/
 
 sv:
+  js:
+    discourse_surveys:
+      submit_response:
+        title: "Skicka ditt svar"
+        label: "Skicka"
+      survey_submitted: "Svaret har skickats!"
+      user_responded: "Du har redan svarat på den här enkäten."
+      field_required: "Obligatorisk"
+      admin:
+        title: "Enkäter"
+        description: "Hantera enkäter och exportera svarsdata."
+        survey_name: "Enkät"
+        topic: "Ämne"
+        fields: "Fält"
+        responses: "Svar"
+        export_tab: "Exportera"
+        export_csv: "Exportera CSV"
+        no_surveys: "Inga enkäter har skapats ännu."
