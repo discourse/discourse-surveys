@@ -5,3 +5,26 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    surveys_enabled: "Aktivera insticksmodulen Enkäter"
+    surveys_allowed_groups: "Grupper vars medlemmar får skapa enkäter."
+  survey:
+    survey: "survey"
+    csv:
+      no_responses: "Inga svar ännu"
+      username: "Användarnamn"
+      email: "E-post"
+    insufficient_rights_to_create: "Du har inte behörighet att skapa eller redigera en enkät."
+    post_survey_exists: "Det finns redan en enkät kopplad till det här inlägget."
+    user_already_responded: "Du har redan svarat på den här enkäten."
+    max_one_survey_per_post: "Ett inlägg får bara innehålla en enkät."
+    cannot_edit: "Enkäten kan inte redigeras eftersom någon har svarat."
+    survey_must_have_different_questions: "Frågorna i enkäten måste vara unika."
+    survey_must_not_have_any_empty_questions: "Frågorna i enkäten får inte vara tomma."
+    topic_must_be_open_to_vote: "Ämnet måste vara öppet för att besvara enkäten."
+    post_is_deleted: "Inlägget har tagits bort."
+    user_cant_post_in_topic: "Du har inte behörighet att skriva i det här ämnet."
+    field_is_required: "Fältet ”%{question}” måste fyllas i."
+    invalid_option: "Ogiltigt alternativ för fältet ”%{question}”."
+    invalid_number: "Värdet i fältet ”%{question}” måste vara ett tal mellan %{min} och %{max}."
+    number_field_invalid_range: "Sifferfält får bara använda heltal och intervallet får omfatta högst %{count} alternativ."
