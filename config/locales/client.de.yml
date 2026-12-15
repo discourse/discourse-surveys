@@ -12,6 +12,7 @@ de:
         label: "Absenden"
       survey_submitted: "Die Antwort wurde erfolgreich übermittelt!"
       user_responded: "Du hast bereits an dieser Umfrage teilgenommen."
+      field_required: "Erforderlich"
       admin:
         title: "Umfragen"
         description: "Umfragen verwalten und Antwortdaten exportieren."

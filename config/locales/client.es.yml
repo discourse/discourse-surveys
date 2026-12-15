@@ -12,6 +12,7 @@ es:
         label: "Enviar"
       survey_submitted: "¡La respuesta se ha enviado correctamente!"
       user_responded: "Ya has respondido a esta encuesta."
+      field_required: "Obligatoria"
       admin:
         title: "Encuestas"
         description: "Gestiona las encuestas y exporta los datos de las respuestas."

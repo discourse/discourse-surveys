@@ -12,6 +12,7 @@ ru:
         label: "Отправить"
       survey_submitted: "Ответ успешно отправлен!"
       user_responded: "Вы уже прошли этот опрос."
+      field_required: "Обязательный вопрос"
       admin:
         title: "Опросы"
         description: "Управление опросами и экспорт данных ответов."
