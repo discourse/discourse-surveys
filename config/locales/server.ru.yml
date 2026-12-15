@@ -7,12 +7,14 @@
 ru:
   site_settings:
     surveys_enabled: "Включить плагин опросов"
+    surveys_allowed_groups: "Группы, участникам которых разрешено создавать опросы."
   survey:
     survey: "опрос"
     csv:
       no_responses: "Ответов пока нет."
       username: "Имя пользователя"
       email: "Электронная почта"
+    insufficient_rights_to_create: "У вас нет разрешения создавать или редактировать опросы."
     post_survey_exists: "К этому посту уже прилагается опрос."
     user_already_responded: "Вы уже ответили на этот опрос."
     max_one_survey_per_post: "В одном посте разрешается проводить только один опрос."
@@ -24,3 +26,5 @@ ru:
     user_cant_post_in_topic: "У вас нет разрешения публиковать сообщения в этой теме."
     field_is_required: "Поле '%{question}' обязательно для заполнения."
     invalid_option: "Недопустимый параметр для поля '%{question}'."
+    invalid_number: "Значение поля «%{question}» должно быть числом от %{min} до %{max}."
+    number_field_invalid_range: "В числовых полях должны использоваться целые значения с диапазоном не более %{count} вариантов."

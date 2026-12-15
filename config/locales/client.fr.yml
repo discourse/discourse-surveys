@@ -12,6 +12,7 @@ fr:
         label: "Envoyer"
       survey_submitted: "Votre réponse a bien été envoyée !"
       user_responded: "Vous avez déjà participé à cette enquête."
+      field_required: "Obligatoire"
       admin:
         title: "Enquêtes"
         description: "Gérer les enquêtes et exporter les réponses."

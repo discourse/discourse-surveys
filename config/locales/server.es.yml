@@ -7,12 +7,14 @@
 es:
   site_settings:
     surveys_enabled: "Habilitar el plugin de encuestas"
+    surveys_allowed_groups: "Grupos cuyos miembros pueden crear encuestas."
   survey:
     survey: "encuesta"
     csv:
       no_responses: "Aún no hay respuestas"
       username: "Nombre de usuario"
       email: "Correo electrónico"
+    insufficient_rights_to_create: "No tienes permiso para crear o editar una encuesta."
     post_survey_exists: "Ya existe una encuesta asociada a esta publicación."
     user_already_responded: "Ya has respondido a esta encuesta."
     max_one_survey_per_post: "Solo se permite una encuesta por publicación."
@@ -24,3 +26,5 @@ es:
     user_cant_post_in_topic: "No tienes permiso para publicar en este tema."
     field_is_required: "El campo «%{question}» es obligatorio."
     invalid_option: "Opción no válida para el campo «%{question}»."
+    invalid_number: "El valor del campo «%{question}» debe ser un número entre %{min} y %{max}."
+    number_field_invalid_range: "Los campos numéricos deben usar números enteros con un rango máximo de %{count} opciones."

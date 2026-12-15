@@ -7,8 +7,14 @@
 pt_BR:
   site_settings:
     surveys_enabled: "Ativar plug-in de enquetes"
+    surveys_allowed_groups: "Grupos cujos membros têm permissão para criar pesquisas."
   survey:
     survey: "enquete"
+    csv:
+      no_responses: "Nenhuma resposta ainda"
+      username: "Nome de usuário"
+      email: "E-mail"
+    insufficient_rights_to_create: "Você não tem permissão para criar ou editar uma pesquisa."
     post_survey_exists: "Já existe uma enquete associada a esta postagem."
     user_already_responded: "Você já respondeu a esta enquete."
     max_one_survey_per_post: "É permitida apenas uma enquete por postagem."
@@ -20,3 +26,5 @@ pt_BR:
     user_cant_post_in_topic: "Você não tem permissão para postar neste tópico."
     field_is_required: "O campo '%{question}' é obrigatório."
     invalid_option: "Opção inválida para o campo '%{question}'."
+    invalid_number: "O valor do campo \"%{question}\" deve ser um número entre %{min} e %{max}."
+    number_field_invalid_range: "Campos numéricos devem usar valores inteiros com um intervalo máximo de %{count} opções."
