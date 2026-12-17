@@ -30,6 +30,26 @@ describe DiscourseSurveys::SurveyValidator do
     end
   end
 
+  describe "conditional questions" do
+    it "rejects forward references, invalid operators and thresholds outside the source range" do
+      %w[later:lte:2 setup:unknown:1 setup:eq:6].each do |condition|
+        result = validate(<<~MD)
+          [survey name="test"]
+          [star key="setup" question="Rate setup"]
+          [/star]
+          [textarea question="Why?" show-if="#{condition}"]
+          [/textarea]
+          [number key="later" question="Attempts"]
+          [/number]
+          [/survey]
+        MD
+
+        expect(result).to eq(false)
+        expect(post.errors[:base]).to include(I18n.t("survey.invalid_condition", question: "Why?"))
+      end
+    end
+  end
+
   describe "number field range validation" do
     it "accepts a sensible explicit range" do
       result = validate(<<~MD)

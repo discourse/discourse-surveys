@@ -72,6 +72,42 @@ describe DiscourseSurveys::Helper do
       }.to raise_error(Discourse::InvalidAccess).and not_change(SurveyResponse, :count)
     end
 
+    context "with conditional questions" do
+      let(:survey) { create_survey_from_raw(<<~MD) }
+          [survey name="test"]
+          [star key="setup" question="Rate setup"]
+          [/star]
+          [number key="tries" show-if="setup:lte:2" question="How many attempts?"]
+          [/number]
+          [textarea show-if="tries:gt:1" question="What went wrong?"]
+          [/textarea]
+          [/survey]
+        MD
+
+      it "requires a visible follow-up at the threshold" do
+        rating = survey.survey_fields.first
+        expect {
+          described_class.submit_response(post.id, survey.name, { rating.digest => "2" }, user)
+        }.to raise_error(StandardError, /How many attempts/).and not_change(SurveyResponse, :count)
+      end
+
+      it "ignores hidden answers even when they could activate another follow-up" do
+        rating, attempts, reason = survey.survey_fields
+        response = { rating.digest => "3", attempts.digest => "2", reason.digest => "Stale" }
+
+        described_class.submit_response(post.id, survey.name, response, user)
+
+        expect(survey.survey_responses.pluck(:survey_field_id, :value)).to eq([[rating.id, "3"]])
+      end
+
+      it "rejects invalid star ratings before evaluating conditions" do
+        rating = survey.survey_fields.first
+        expect {
+          described_class.submit_response(post.id, survey.name, { rating.digest => "6" }, user)
+        }.to raise_error(StandardError, /Rate setup/).and not_change(SurveyResponse, :count)
+      end
+    end
+
     describe "required field validation" do
       it "rejects submission when a required field is omitted" do
         survey = create_survey_from_raw(<<~MD)

@@ -52,6 +52,7 @@ end
 #  question_key      :string(64)
 #  response_required :boolean          default(TRUE), not null
 #  response_type     :integer          default(0), not null
+#  show_if           :string(100)
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  survey_id         :bigint

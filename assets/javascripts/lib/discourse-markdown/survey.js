@@ -5,6 +5,7 @@ const DEFAULT_SURVEY_NAME = "survey";
 const ALLOWLISTED_ATTRIBUTES = [
   "class",
   "key",
+  "show-if",
   "max",
   "min",
   "name",

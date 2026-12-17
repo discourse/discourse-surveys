@@ -120,6 +120,21 @@ All field types support these attributes:
 - `min`: Minimum value for number fields
 - `max`: Maximum value for number fields
 
+### Ask a follow-up question
+
+Give the rating a stable key. On the follow-up, use `show-if="setup:lte:2"` to ask for a reason when someone selects one or two stars.
+
+```markdown
+[survey name="feedback"]
+[star key="setup" question="How would you rate setup?"]
+[/star]
+[textarea show-if="setup:lte:2" question="Why was your rating low?"]
+[/textarea]
+[/survey]
+```
+
+Use an earlier star or number question as the source. Write the rule as `key:operator:integer`. The operators are `lt` (<), `lte` (≤), `eq` (=), `gte` (≥), and `gt` (>). Choose a value within the source range. A hidden or unanswered source hides the follow-up. Changing an answer clears any follow-ups that become hidden.
+
 ### Edit a survey in the original post
 
 Keep each question's key when editing its wording. Keys are unique within a survey and case-sensitive. Start with a letter and use up to 64 ASCII letters, digits, underscores or hyphens.

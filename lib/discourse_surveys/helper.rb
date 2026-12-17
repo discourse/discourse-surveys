@@ -55,6 +55,7 @@ module DiscourseSurveys
           digest: field["field-id"],
           question: field["question"],
           question_key: field["key"].presence,
+          show_if: field["show-if"].presence,
           position: field["position"],
           response_type: SurveyField.response_type[field["type"].to_sym],
           response_required: field["required"].presence || true,
@@ -107,10 +108,13 @@ module DiscourseSurveys
             raise StandardError.new I18n.t("survey.requires_at_least_1_valid_field")
           end
 
+          answers_by_key = {}
           fields =
             survey
               .survey_fields
               .each_with_object({}) do |field, obj|
+                next unless visible?(field.show_if, answers_by_key)
+
                 if response.include?(field.digest)
                   if field.has_options?
                     option_ids =
@@ -134,16 +138,20 @@ module DiscourseSurveys
                                               )
                     end
 
-                    if value.present? && field.is_number?
+                    star = field.response_type == SurveyField.response_type[:star]
+                    if value.present? && (field.is_number? || star)
+                      min = star ? 1 : field.number_min
+                      max = star ? 5 : field.number_max
                       number = Integer(value.to_s, 10, exception: false)
-                      if number.nil? || number < field.number_min || number > field.number_max
+                      unless number&.between?(min, max)
                         raise StandardError.new I18n.t(
                                                   "survey.invalid_number",
                                                   question: field.question,
-                                                  min: field.number_min,
-                                                  max: field.number_max,
+                                                  min: min,
+                                                  max: max,
                                                 )
                       end
+                      answers_by_key[field.question_key] = number if field.question_key
                       value = number.to_s
                     end
 
@@ -156,6 +164,8 @@ module DiscourseSurveys
                                           )
                 end
               end
+
+          raise StandardError.new I18n.t("survey.requires_at_least_1_valid_field") if fields.empty?
 
           # save response
           fields.each do |field_id, field_response|
@@ -210,6 +220,27 @@ module DiscourseSurveys
       end
 
       private
+
+      def visible?(condition, answers)
+        return true if condition.blank?
+
+        key, operator, threshold = condition.split(":")
+        value = answers[key]
+        return false if value.nil?
+
+        case operator
+        when "lt"
+          value < threshold.to_i
+        when "lte"
+          value <= threshold.to_i
+        when "eq"
+          value == threshold.to_i
+        when "gte"
+          value >= threshold.to_i
+        when "gt"
+          value > threshold.to_i
+        end
+      end
 
       def extract_field(element, type, position)
         hash = { "type" => type, "position" => position }

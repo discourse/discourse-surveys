@@ -20,6 +20,7 @@ module DiscourseSurveys
           return false unless any_blank_questions?(survey)
           return false unless valid_number_ranges?(survey)
           return false unless valid_keys?(survey)
+          return false unless valid_conditions?(survey)
           surveys["survey"] = survey
           survey_count += 1
         end
@@ -61,6 +62,31 @@ module DiscourseSurveys
 
       @post.errors.add(:base, I18n.t("survey.invalid_key"))
       false
+    end
+
+    def valid_conditions?(survey)
+      ranges = {}
+      survey["fields"].each do |field|
+        if field["show-if"]
+          match = /\A([^:]+):(?:lt|lte|eq|gte|gt):(-?\d{1,10})\z/.match(field["show-if"])
+          unless match && ranges[match[1]]&.cover?(match[2].to_i)
+            @post.errors.add(:base, I18n.t("survey.invalid_condition", question: field["question"]))
+            return false
+          end
+        end
+
+        next if field["key"].blank?
+
+        case field["type"]
+        when "star"
+          ranges[field["key"]] = 1..5
+        when "number"
+          min = (field["min"].presence || SurveyField::DEFAULT_NUMBER_MIN).to_i
+          max = (field["max"].presence || SurveyField::DEFAULT_NUMBER_MAX).to_i
+          ranges[field["key"]] = min..max
+        end
+      end
+      true
     end
 
     def valid_number_ranges?(survey)
