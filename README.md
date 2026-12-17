@@ -120,6 +120,12 @@ All field types support these attributes:
 - `min`: Minimum value for number fields
 - `max`: Maximum value for number fields
 
+### Edit a survey in the original post
+
+Keep each question's key when editing its wording. Keys are unique within a survey and case-sensitive. Start with a letter and use up to 64 ASCII letters, digits, underscores or hyphens.
+
+For existing surveys, add keys while keeping the wording unchanged, then save before editing the wording. You can also correct one unkeyed question at a time in its original position. Only reword a question if the old answers still mean the same thing. Adding questions leaves those columns blank for previous respondents.
+
 ### Complete Example
 
 ```markdown
@@ -302,7 +308,7 @@ Administrators can manage surveys from the admin panel at **Admin â†’ Plugins â†
 ## Limitations
 
 - Only one survey is allowed per post
-- Survey structure cannot be modified after receiving responses
+- After a response, keep existing questions, assigned keys, types and answer choices.
 - All survey field questions must be unique within a single survey
 - Survey field questions cannot be blank
 

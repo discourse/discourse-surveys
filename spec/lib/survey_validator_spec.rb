@@ -12,6 +12,24 @@ describe DiscourseSurveys::SurveyValidator do
     described_class.new(post).validate_surveys
   end
 
+  describe "question keys" do
+    it "rejects duplicate and malformed question keys" do
+      %w[setup wrong:key].each do |key|
+        result = validate(<<~MD)
+          [survey]
+          [star key="setup" question="Rate setup"]
+          [/star]
+          [number key="#{key}" question="Attempts"]
+          [/number]
+          [/survey]
+        MD
+
+        expect(result).to eq(false)
+        expect(post.errors[:base]).to include(I18n.t("survey.invalid_key"))
+      end
+    end
+  end
+
   describe "number field range validation" do
     it "accepts a sensible explicit range" do
       result = validate(<<~MD)
