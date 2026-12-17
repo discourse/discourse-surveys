@@ -36,27 +36,28 @@ describe DiscourseSurveys::SurveyValidator do
       expect(result).to be_truthy
     end
 
-    it "rejects an extreme range that would render millions of elements" do
+    it "accepts the full range of the integer columns" do
       result = validate(<<~MD)
         [survey name="test"]
-        [number question="Pick a number:" min="1" max="2147483647"]
+        [number question="Pick a number:" min="-2147483648" max="2147483647"]
         [/number]
         [/survey]
       MD
 
-      expect(result).to eq(false)
-      expect(post.errors[:base]).to include(I18n.t("survey.number_field_invalid_range", count: 100))
+      expect(result).to be_truthy
     end
 
-    it "rejects an extreme range driven only by max (min defaults to 1)" do
-      result = validate(<<~MD)
-        [survey name="test"]
-        [number question="Pick a number:" max="1000000"]
-        [/number]
-        [/survey]
-      MD
+    it "rejects bounds outside the integer columns" do
+      %w[min="-2147483649" max="2147483648"].each do |bound|
+        result = validate(<<~MD)
+          [survey name="test"]
+          [number question="Pick a number:" #{bound}]
+          [/number]
+          [/survey]
+        MD
 
-      expect(result).to eq(false)
+        expect(result).to eq(false)
+      end
     end
 
     it "rejects min greater than max" do

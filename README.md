@@ -96,6 +96,13 @@ All surveys must be wrapped in `[survey]` tags:
 [/number]
 ```
 
+Number fields default to 1 through 10. A range with more than 100 choices displays a whole-number input. Both bounds are inclusive.
+
+```markdown
+[number min="0" max="10000" question="How many licenses do you have?"]
+[/number]
+```
+
 #### 6. Star Rating
 
 ```markdown
