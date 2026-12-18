@@ -8,6 +8,10 @@ import {
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import {
+  moveViaChord,
+  rowSelector,
+} from "discourse/tests/helpers/ui-kit/reorderable-list-helper";
 import SurveyBuilderModal from "discourse/plugins/discourse-surveys/components/survey-builder/modal";
 import { emptyDraft } from "discourse/plugins/discourse-surveys/lib/survey-draft";
 import { readSurvey } from "discourse/plugins/discourse-surveys/lib/survey-markup";
@@ -231,6 +235,46 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
       ["- Speed", "- Security", "- Price"],
       "each line is a choice"
     );
+  });
+
+  test("moving and removing choices updates the saved list", async function (assert) {
+    const { draft } = await readSurvey(`[survey]
+[radio question=Device]
+- Desktop
+- Tablet
+- Phone
+[/radio]
+[/survey]`);
+    const saved = await renderBuilder(draft);
+
+    await moveViaChord("2", "top");
+    await click(`${rowSelector("1")} .d-reorderable-list__remove`);
+    await click(".survey-builder__save");
+
+    assert.deepEqual(
+      saved[0].match(/^- .*$/gm),
+      ["- Phone", "- Tablet"],
+      "removal uses the new order"
+    );
+  });
+
+  test("an optional question stays optional when reopened", async function (assert) {
+    const saved = await renderBuilder();
+    const requirement = ".survey-builder-question__requirement";
+
+    await addQuestion("textarea");
+    await formKit().field("questions.0.text").fillIn("Anything else?");
+    assert
+      .dom(requirement)
+      .hasAttribute("aria-pressed", "true", "required by default");
+
+    await click(requirement);
+    await click(".survey-builder__save");
+    await renderBuilder((await readSurvey(saved[0])).draft);
+
+    assert
+      .dom(requirement)
+      .hasAttribute("aria-pressed", "false", "the saved question is optional");
   });
 
   test("names what is missing instead of saving", async function (assert) {

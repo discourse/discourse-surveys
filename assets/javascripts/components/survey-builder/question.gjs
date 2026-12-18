@@ -4,17 +4,21 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { gt, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
 import { newFollowUp, newQuestion } from "../../lib/survey-draft";
+import ChoiceList from "./choice-list";
 import SurveyBuilderRule from "./rule";
 
 const TYPES = Object.keys(QUESTION_TYPES);
 
-const choiceNumber = (index) => index + 1;
+const newChoice = () => "";
+const choiceLabel = (choice) =>
+  choice || i18n("discourse_surveys.builder.untitled_choice");
 
 /**
  * Moves the focus to a field the form is about to render.
@@ -48,8 +52,16 @@ export default class SurveyBuilderQuestion extends Component {
     return `${this.args.path}.followUps`;
   }
 
-  get number() {
-    return this.args.index + 1;
+  get heading() {
+    return this.args.rule
+      ? i18n("discourse_surveys.builder.follow_up")
+      : i18n("discourse_surveys.builder.question_number", {
+          number: this.args.index + 1,
+        });
+  }
+
+  get choicesPath() {
+    return `${this.args.path}.choices`;
   }
 
   get isFirst() {
@@ -74,7 +86,7 @@ export default class SurveyBuilderQuestion extends Component {
 
     const { choices } = this.args.question;
     if (QUESTION_TYPES[type].choices && choices.length === 0) {
-      set(`${this.args.path}.choices`, newQuestion(type).choices);
+      set(this.choicesPath, newQuestion(type).choices);
     }
   }
 
@@ -90,25 +102,26 @@ export default class SurveyBuilderQuestion extends Component {
   }
 
   @action
-  async addChoice() {
-    const path = `${this.args.path}.choices`;
+  async changeChoices(choices) {
     const index = this.args.question.choices.length;
-
-    await this.args.form.addItemToCollection(path, "");
-    focusField(`${path}.${index}`);
+    await this.args.form.set(this.choicesPath, choices);
+    if (choices.length > index) {
+      focusField(`${this.choicesPath}.${index}`);
+    }
   }
 
   @action
   nextChoiceOnEnter(index, event) {
-    if (event.key !== "Enter") {
+    if (event.key !== "Enter" || event.isComposing) {
       return;
     }
 
     event.preventDefault();
-    if (index + 1 < this.args.question.choices.length) {
-      focusField(`${this.args.path}.choices.${index + 1}`);
+    const { choices } = this.args.question;
+    if (index + 1 < choices.length) {
+      focusField(`${this.choicesPath}.${index + 1}`);
     } else {
-      this.addChoice();
+      this.changeChoices([...choices, newChoice()]);
     }
   }
 
@@ -129,7 +142,7 @@ export default class SurveyBuilderQuestion extends Component {
 
     const choices = [...this.args.question.choices];
     choices.splice(index, 1, ...lines);
-    this.args.form.set(`${this.args.path}.choices`, choices);
+    this.args.form.set(this.choicesPath, choices);
   }
 
   @action
@@ -163,36 +176,60 @@ export default class SurveyBuilderQuestion extends Component {
       <div class="survey-builder-question__header">
         <span class="survey-builder-question__name">
           {{dIcon this.type.icon}}
-          {{#if @rule}}
-            {{i18n "discourse_surveys.builder.follow_up"}}
-          {{else}}
-            {{i18n
-              "discourse_surveys.builder.question_number"
-              number=this.number
-            }}
-          {{/if}}
+          {{this.heading}}
         </span>
 
         <DButton
-          class="btn-transparent btn-small survey-builder-question__move-up"
-          @action={{fn this.move -1}}
-          @disabled={{this.isFirst}}
-          @icon="arrow-up"
-          @title="discourse_surveys.builder.move_up"
+          class="btn-default btn-small survey-builder-question__requirement"
+          @action={{fn @form.set (concat @path ".required")}}
+          @actionParam={{not @question.required}}
+          @ariaPressed={{@question.required}}
+          @label={{if
+            @question.required
+            "discourse_surveys.builder.required"
+            "discourse_surveys.builder.optional"
+          }}
+          @title={{if
+            @question.required
+            "discourse_surveys.builder.make_optional"
+            "discourse_surveys.builder.make_required"
+          }}
+          @translatedAriaLabel={{i18n
+            "discourse_surveys.builder.required_response"
+            label=(or @question.text this.heading)
+          }}
         />
-        <DButton
-          class="btn-transparent btn-small survey-builder-question__move-down"
-          @action={{fn this.move 1}}
-          @disabled={{this.isLast}}
-          @icon="arrow-down"
-          @title="discourse_surveys.builder.move_down"
-        />
-        <DButton
-          class="btn-transparent btn-small survey-builder-question__remove"
-          @action={{this.remove}}
-          @icon="trash-can"
-          @title="discourse_surveys.builder.remove_question"
-        />
+        <div
+          class="survey-builder-question__actions"
+          role="group"
+          aria-label={{i18n
+            "discourse_surveys.builder.actions"
+            label=(or @question.text this.heading)
+          }}
+        >
+          {{#if (gt @siblings.length 1)}}
+            <DButton
+              class="btn-default btn-small survey-builder-question__move-up"
+              @action={{fn this.move -1}}
+              @disabled={{this.isFirst}}
+              @icon="arrow-up"
+              @title="discourse_surveys.builder.move_up"
+            />
+            <DButton
+              class="btn-default btn-small survey-builder-question__move-down"
+              @action={{fn this.move 1}}
+              @disabled={{this.isLast}}
+              @icon="arrow-down"
+              @title="discourse_surveys.builder.move_down"
+            />
+          {{/if}}
+          <DButton
+            class="btn-default btn-small --danger survey-builder-question__remove"
+            @action={{this.remove}}
+            @icon="trash-can"
+            @title="discourse_surveys.builder.remove_question"
+          />
+        </div>
       </div>
 
       {{#if @rule}}
@@ -202,18 +239,6 @@ export default class SurveyBuilderQuestion extends Component {
           @source={{@source}}
         />
       {{/if}}
-
-      <@fields.Field
-        class="survey-builder-question__text"
-        @format="full"
-        @name="text"
-        @showOptional={{false}}
-        @title={{i18n "discourse_surveys.builder.question"}}
-        @type="input"
-        as |field|
-      >
-        <field.Control />
-      </@fields.Field>
 
       <@fields.Field
         class="survey-builder-question__type"
@@ -233,42 +258,47 @@ export default class SurveyBuilderQuestion extends Component {
         </field.Control>
       </@fields.Field>
 
+      <@fields.Field
+        class="survey-builder-question__text"
+        @format="full"
+        @name="text"
+        @showOptional={{false}}
+        @title={{i18n "discourse_surveys.builder.question"}}
+        @type="input"
+        as |field|
+      >
+        <field.Control />
+      </@fields.Field>
+
       {{#if this.type.choices}}
-        <div class="survey-builder-question__choices">
-          <@fields.Collection @name="choices" as |choice index|>
-            <choice.Field
+        <ChoiceList
+          @choices={{@question.choices}}
+          @form={{@form}}
+          @labelFor={{choiceLabel}}
+          @minimum={{1}}
+          @newChoice={{newChoice}}
+          @onChange={{this.changeChoices}}
+          @title={{i18n "discourse_surveys.builder.choices"}}
+          as |choice index label|
+        >
+          <@form.Object @name={{concat this.choicesPath "." index}} as |option|>
+            <option.Field
               class="survey-builder-question__choice"
               @format="full"
               @showTitle={{false}}
-              @title={{i18n
-                "discourse_surveys.builder.choice"
-                number=(choiceNumber index)
-              }}
+              @title={{label}}
               @type="input"
               as |field|
             >
               <field.Control
-                aria-label={{field.title}}
-                placeholder={{field.title}}
+                aria-label={{label}}
+                placeholder={{label}}
                 {{on "keydown" (fn this.nextChoiceOnEnter index)}}
                 {{on "paste" (fn this.pasteChoices index)}}
               />
-              <DButton
-                class="btn-transparent btn-small survey-builder-question__remove-choice"
-                @action={{fn choice.remove index}}
-                @icon="xmark"
-                @title="discourse_surveys.builder.remove_choice"
-              />
-            </choice.Field>
-          </@fields.Collection>
-
-          <DButton
-            class="btn-default btn-small survey-builder-question__add-choice"
-            @action={{this.addChoice}}
-            @icon="plus"
-            @label="discourse_surveys.builder.add_choice"
-          />
-        </div>
+            </option.Field>
+          </@form.Object>
+        </ChoiceList>
       {{/if}}
 
       {{#if this.type.scale.editable}}
@@ -294,17 +324,6 @@ export default class SurveyBuilderQuestion extends Component {
           </@fields.Field>
         </div>
       {{/if}}
-
-      <@fields.Field
-        class="survey-builder-question__required"
-        @name="required"
-        @showOptional={{false}}
-        @title={{i18n "discourse_surveys.builder.required"}}
-        @type="checkbox"
-        as |field|
-      >
-        <field.Control />
-      </@fields.Field>
 
       {{#if this.type.scale}}
         <@fields.Collection
