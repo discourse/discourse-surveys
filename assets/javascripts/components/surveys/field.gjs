@@ -52,7 +52,10 @@ function configFor(field) {
     class={{concatClass "survey-field" @field.field_class}}
     data-survey-field-id={{@field.digest}}
   >
-    <span class="field-question">
+    <span
+      class="field-question"
+      id="survey-question-{{@postId}}-{{@field.digest}}"
+    >
       <span>{{trustHTML @field.question}}</span>
       {{#if @field.response_required}}
         <span class="field-question__required" aria-hidden="true">*</span>
