@@ -24,6 +24,31 @@ if defined?(DiscourseWorkflows)
       end
     end
 
+    describe "#output" do
+      it "omits out-of-range star ratings but keeps zero for number questions" do
+        [
+          ["low", :star, "0"],
+          ["high", :star, "6"],
+          ["count", :number, "0"],
+        ].each do |key, type, value|
+          field =
+            survey.survey_fields.create!(
+              question: key,
+              digest: key,
+              question_key: key,
+              response_type: SurveyField.response_type[type],
+              min: type == :number ? 0 : nil,
+            )
+          field.survey_responses.create!(user_id: user.id, value: value)
+        end
+
+        output = described_class.new(survey, acting_user: user).output
+
+        expect(output).to match_node_output_schema(described_class)
+        expect(output[:answers]).to eq([{ key: "count", value: 0 }])
+      end
+    end
+
     describe "event dispatch" do
       it "sends only the respondent's keyed numeric answers" do
         graph = build_workflow_graph { |builder| builder.node "survey", described_class.identifier }
