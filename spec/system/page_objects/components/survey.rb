@@ -96,6 +96,11 @@ module PageObjects
         self
       end
 
+      def enter_number(value)
+        component.find(".field-number input[type=number]").fill_in(with: value.to_s)
+        self
+      end
+
       def fill_textarea(text)
         component.find(".field-textarea textarea").fill_in(with: text)
         self

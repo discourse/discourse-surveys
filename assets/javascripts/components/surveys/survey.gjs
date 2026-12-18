@@ -46,7 +46,11 @@ export default class Survey extends Component {
   }
 
   get canSubmitResponse() {
-    if (this.loading || this.args.preview) {
+    if (
+      this.loading ||
+      this.args.preview ||
+      Object.values(this.response).includes(null)
+    ) {
       return false;
     }
 

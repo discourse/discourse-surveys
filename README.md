@@ -112,6 +112,13 @@ Number scale:
 [/number]
 ```
 
+Number fields default to 1 through 10. A range with more than 100 choices displays a whole-number input. Both bounds are inclusive.
+
+```markdown
+[number min="0" max="10000" question="How many licenses do you have?"]
+[/number]
+```
+
 Star rating:
 
 ```markdown
@@ -150,7 +157,7 @@ Give the rating a key. On the follow-up, use `show-if=setup:lte:2` to ask for a 
 [/survey]
 ```
 
-Use an earlier star or number question as the source. Write the rule as `key:operator:integer`. The operators are `lt` (<), `lte` (≤), `eq` (=), `gte` (≥), and `gt` (>). Choose a value within the source range. A hidden or unanswered source hides the follow-up. Changing an answer clears any follow-ups that become hidden.
+Use an earlier star or number question as the source. Write the rule as `key:operator:integer`. The operators are `lt` (<), `lte` (≤), `eq` (=), `gte` (≥), and `gt` (>). Choose a value within the source range that at least one answer can satisfy. A hidden or unanswered source hides the follow-up. Changing an answer clears any follow-ups that become hidden.
 
 #### Keys
 
