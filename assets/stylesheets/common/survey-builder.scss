@@ -1,0 +1,192 @@
+@use "lib/viewport";
+
+.survey-builder {
+  --modal-max-width: 68rem;
+
+  .d-modal__container {
+    width: 100%;
+  }
+
+  &__form {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+
+    @include viewport.from(lg) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  &__editor,
+  &__questions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  &__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  &__add-label {
+    flex-basis: 100%;
+    font-weight: bold;
+  }
+
+  &__preview {
+    min-width: 0;
+
+    @include viewport.from(lg) {
+      position: sticky;
+      top: 0;
+    }
+
+    .survey {
+      margin-top: 0;
+    }
+  }
+
+  &__preview-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  &__preview-title {
+    font-weight: bold;
+  }
+
+  &__preview-hint,
+  &__preview-empty {
+    color: var(--primary-medium);
+  }
+}
+
+.survey-builder-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--primary-low-mid);
+  border-radius: var(--d-border-radius);
+
+  // A follow-up reads as part of its source: indented, with a rail beside it.
+  &.--follow-up {
+    border-inline-start: 3px solid var(--tertiary);
+    background: var(--primary-very-low);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-end: auto;
+    font-weight: bold;
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  &__requirement {
+    font-weight: bold;
+  }
+
+  &__choice {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__range {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  &__follow-ups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  &__add-follow-up {
+    align-self: flex-start;
+  }
+}
+
+.survey-builder-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  &__label {
+    font-weight: bold;
+  }
+
+  .form-kit__field {
+    width: auto;
+  }
+}
+
+.survey-composer-preview {
+  // The editor keeps the white space of what is typed into it.
+  white-space: normal;
+  padding: var(--space-4);
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  &__title {
+    font-weight: bold;
+  }
+
+  &__count,
+  &__rule {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__questions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    list-style: none;
+  }
+
+  &__question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+
+    &.--follow-up {
+      margin-inline-start: var(--space-6);
+    }
+  }
+
+  &__rule {
+    flex-basis: 100%;
+  }
+
+  &__notice {
+    margin: var(--space-3) 0 0;
+    color: var(--primary-medium);
+  }
+}

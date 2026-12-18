@@ -74,8 +74,8 @@ module DiscourseSurveys
 
     def self.incompatible?(previous, field)
       previous.response_type != SurveyField.response_type[field["type"].to_sym] ||
-        previous.survey_field_options.map(&:digest).sort !=
-          Array(field["options"]).map { |option| option["id"] }.sort
+        previous.survey_field_options.map(&:digest) !=
+          Array(field["options"]).map { |option| option["id"] }
     end
 
     private_class_method :update_fields, :incompatible?

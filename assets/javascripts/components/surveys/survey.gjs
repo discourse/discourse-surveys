@@ -10,15 +10,8 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { not } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
+import { SHOW_IF } from "../../lib/discourse-markdown/survey";
 import SurveyField from "./field";
-
-const comparisons = {
-  lt: (answer, threshold) => answer < threshold,
-  lte: (answer, threshold) => answer <= threshold,
-  eq: (answer, threshold) => answer === threshold,
-  gte: (answer, threshold) => answer >= threshold,
-  gt: (answer, threshold) => answer > threshold,
-};
 
 export default class Survey extends Component {
   @service currentUser;
@@ -35,7 +28,7 @@ export default class Survey extends Component {
         const [key, operator, threshold] = field.show_if.split(":");
         if (
           !answers.has(key) ||
-          !comparisons[operator](answers.get(key), Number(threshold))
+          !SHOW_IF[operator](answers.get(key), Number(threshold))
         ) {
           return false;
         }
@@ -53,7 +46,11 @@ export default class Survey extends Component {
   }
 
   get canSubmitResponse() {
-    if (this.loading || Object.values(this.response).includes(null)) {
+    if (
+      this.loading ||
+      this.args.preview ||
+      Object.values(this.response).includes(null)
+    ) {
       return false;
     }
 

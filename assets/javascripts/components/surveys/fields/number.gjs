@@ -6,10 +6,13 @@ import icon from "discourse/helpers/d-icon";
 import { bind } from "discourse/lib/decorators";
 import DInputTip from "discourse/ui-kit/d-input-tip";
 import { i18n } from "discourse-i18n";
+import { QUESTION_TYPES } from "../../../lib/discourse-markdown/survey";
 
-const DEFAULT_MIN = 1;
-const DEFAULT_MAX = 10;
-const MAX_INLINE_CHOICES = 100;
+const {
+  min: DEFAULT_MIN,
+  max: DEFAULT_MAX,
+  maxChoices: MAX_INLINE_CHOICES,
+} = QUESTION_TYPES.number.scale;
 
 export default class SurveyNumber extends Component {
   get min() {
