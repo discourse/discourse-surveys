@@ -53,7 +53,7 @@ export default class Survey extends Component {
   }
 
   get canSubmitResponse() {
-    if (this.loading) {
+    if (this.loading || Object.values(this.response).includes(null)) {
       return false;
     }
 

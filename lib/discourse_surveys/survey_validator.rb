@@ -2,8 +2,8 @@
 
 module DiscourseSurveys
   class SurveyValidator
+    MIN_VALUE = -2_147_483_648
     MAX_VALUE = 2_147_483_647
-    MAX_NUMBER_OPTIONS = 100
 
     def initialize(post)
       @post = post
@@ -106,7 +106,7 @@ module DiscourseSurveys
 
         @post.errors.add(
           :base,
-          I18n.t("survey.number_field_invalid_range", count: MAX_NUMBER_OPTIONS),
+          I18n.t("survey.invalid_number_bounds", min: MIN_VALUE, max: MAX_VALUE),
         )
         return false
       end
@@ -124,7 +124,7 @@ module DiscourseSurveys
       min = (min || SurveyField::DEFAULT_NUMBER_MIN).to_i
       max = (max || SurveyField::DEFAULT_NUMBER_MAX).to_i
 
-      min <= max && (max - min) < MAX_NUMBER_OPTIONS
+      MIN_VALUE <= min && min <= max && max <= MAX_VALUE
     end
   end
 end
