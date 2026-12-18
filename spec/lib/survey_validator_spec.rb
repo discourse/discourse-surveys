@@ -31,8 +31,23 @@ describe DiscourseSurveys::SurveyValidator do
   end
 
   describe "conditional questions" do
-    it "rejects forward references, invalid operators and thresholds outside the source range" do
-      %w[later:lte:2 setup:unknown:1 setup:eq:6].each do |condition|
+    it "accepts inclusive comparisons at both ends of the scale" do
+      result = validate(<<~MD)
+        [survey]
+        [star key="setup" question="Rate setup"]
+        [/star]
+        [textarea question="What went wrong?" show-if="setup:lte:1"]
+        [/textarea]
+        [textarea question="What worked well?" show-if="setup:gte:5"]
+        [/textarea]
+        [/survey]
+      MD
+
+      expect(result).to be_truthy
+    end
+
+    it "rejects forward references, invalid operators and unreachable thresholds" do
+      %w[later:lte:2 setup:unknown:1 setup:eq:6 setup:lt:1 setup:gt:5].each do |condition|
         result = validate(<<~MD)
           [survey name="test"]
           [star key="setup" question="Rate setup"]
