@@ -18,3 +18,17 @@ en:
         export_tab: "Export"
         export_csv: "Export CSV"
         no_surveys: "No surveys have been created yet."
+    discourse_workflows:
+      node_unavailable:
+        requires_surveys: "Requires the Surveys plugin to be enabled"
+      nodes:
+        "trigger:survey_submitted": "Survey submitted"
+        "condition:survey_answer": "Check survey answer"
+      node_descriptions:
+        "trigger:survey_submitted": "Runs when someone submits a public survey. Includes only keyed star and number answers."
+        "condition:survey_answer": "Checks whether a star or number answer is at or below a threshold."
+      survey_answer:
+        question_key: "Question key"
+        question_key_description: "Use the key from a star or number question in the survey."
+        threshold: "At or below"
+        threshold_description: "Missing answers follow the false branch."

@@ -42,7 +42,7 @@ All surveys must be wrapped in `[survey]` tags:
 
 - `name`: Unique identifier for the survey (defaults to "survey")
 - `title`: Optional title displayed at the top of the survey
-- `public`: Set visibility (future feature)
+- `public`: Set to `true` to allow Discourse Workflows to process new submissions. Surveys are secret by default.
 - `status`: Survey status (future feature)
 
 ### Field Types
@@ -318,6 +318,12 @@ Administrators can manage surveys from the admin panel at **Admin â†’ Plugins â†
 - After a response, keep existing questions, assigned keys, types and answer choices.
 - All survey field questions must be unique within a single survey
 - Survey field questions cannot be blank
+
+## Route public submissions
+
+For a star question with `key="setup"`, add `public="true"` to the opening survey tag. With Discourse Workflows enabled, select **Survey submitted** and scope the trigger to your topic. Connect **Check survey answer**, enter `setup` as the question key and set **At or below** to `2`. A missing answer follows the false branch.
+
+The trigger includes the respondent, survey, post and topic IDs, and keyed star and number answers. It excludes written comments. Secret surveys do not start workflows.
 
 ## Technical Details
 
