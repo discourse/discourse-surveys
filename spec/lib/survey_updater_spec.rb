@@ -102,6 +102,34 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(SurveyResponse.find_by!(user_id: user.id).survey_field.question).to eq("Seats")
   end
 
+  it "applies choice order edits until the survey has answers" do
+    post = Fabricate(:post, user: admin, raw: <<~MD)
+      [survey]
+      [radio question="Device" key=device]
+      - Desktop
+      - Phone
+      [/radio]
+      [/survey]
+    MD
+    original = post.raw
+    post.update!(raw: original.sub("- Desktop\n- Phone", "- Phone\n- Desktop"))
+
+    field = post.surveys.reload.first.survey_fields.first
+    phone, desktop = field.survey_field_options
+    expect([phone.html, desktop.html]).to eq(%w[Phone Desktop])
+
+    DiscourseSurveys::Helper.submit_response(
+      post.id,
+      "survey",
+      { field.digest => [phone.digest] },
+      user,
+    )
+
+    expect(post.update(raw: original)).to eq(false)
+    expect(post.errors[:base]).to include(I18n.t("survey.cannot_edit"))
+    expect(SurveyResponse.find_by!(user_id: user.id).survey_field_option_id).to eq(phone.id)
+  end
+
   it "rejects a type change without losing answers" do
     post = answered_post(key: "seats")
 
