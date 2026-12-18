@@ -143,6 +143,22 @@ module("Unit | Lib | survey-draft", function () {
     );
   });
 
+  test("number bounds must fit the database columns before preview", function (assert) {
+    for (const value of [-2147483649, 2147483648, 1e16]) {
+      const draft = draftOf(
+        question("number", { text: "Score", min: value, max: value })
+      );
+
+      assert.deepEqual(
+        codes(draft),
+        [["questions.0.min", "invalid_range"]],
+        `rejects ${value} even for a single choice`
+      );
+      const [{ min, max }] = toPreviewSurvey(draft).fields;
+      assert.deepEqual([min, max], [1, 10], "previews the default range");
+    }
+  });
+
   test("the preview shows a follow-up through the survey's own rules", function (assert) {
     const source = question("star", {
       text: "Rate <b>setup</b>",

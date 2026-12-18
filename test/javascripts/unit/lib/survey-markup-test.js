@@ -183,6 +183,10 @@ module("Unit | Lib | survey-markup", function (hooks) {
 
   [
     [
+      "a survey duplicated in a fenced example",
+      `~~~\n${README_FOLLOW_UP}\n~~~\n\n${README_FOLLOW_UP}`,
+    ],
+    [
       "text between questions",
       "[survey]\nHello\n[star question=a]\n[/star]\n[/survey]",
     ],
