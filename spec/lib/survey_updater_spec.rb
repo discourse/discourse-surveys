@@ -43,6 +43,38 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(response.reload.survey_field.question).to eq("Number of seats")
   end
 
+  it "keeps every answer when all the unkeyed questions get a key in one edit" do
+    post = Fabricate(:post, user: admin, raw: <<~MD)
+      [survey]
+      [number question="Seats"]
+      [/number]
+      [star question="Setup"]
+      [/star]
+      [/survey]
+    MD
+    seats, setup = post.surveys.first.survey_fields.order(:position)
+    DiscourseSurveys::Helper.submit_response(
+      post.id,
+      "survey",
+      { seats.digest => "5", setup.digest => "2" },
+      user,
+    )
+
+    post.update!(raw: <<~MD)
+      [survey]
+      [number question="Seats" key=seats]
+      [/number]
+      [star question="Setup" key=setup]
+      [/star]
+      [/survey]
+    MD
+
+    expect(
+      SurveyResponse.where(user_id: user.id).pluck(:survey_field_id, :value),
+    ).to contain_exactly([seats.id, "5"], [setup.id, "2"])
+    expect([seats.reload.question_key, setup.reload.question_key]).to eq(%w[seats setup])
+  end
+
   it "adds a follow-up to an answered survey without inventing a past response" do
     post = answered_post
     field = SurveyResponse.find_by!(user_id: user.id).survey_field

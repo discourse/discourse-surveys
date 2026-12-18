@@ -122,13 +122,13 @@ All field types support these attributes:
 
 ### Ask a follow-up question
 
-Give the rating a stable key. On the follow-up, use `show-if="setup:lte:2"` to ask for a reason when someone selects one or two stars.
+Give the rating a key. On the follow-up, use `show-if=setup:lte:2` to ask for a reason when someone selects one or two stars.
 
 ```markdown
-[survey name="feedback"]
-[star key="setup" question="How would you rate setup?"]
+[survey name=feedback]
+[star question="How would you rate setup?" key=setup]
 [/star]
-[textarea show-if="setup:lte:2" question="Why was your rating low?"]
+[textarea question="Why was your rating low?" key=why show-if=setup:lte:2]
 [/textarea]
 [/survey]
 ```
@@ -144,43 +144,32 @@ For existing surveys, add keys while keeping the wording unchanged, then save be
 ### Complete Example
 
 ```markdown
-[survey name="product-feedback" title="Product Feedback Survey"]
-
-[radio question="How did you hear about us?"]
+[survey name=product-feedback title="Product feedback"]
+[star question="How would you rate setup?" key=setup]
+[/star]
+[textarea question="Why was your rating low?" key=setup_reason show-if=setup:lte:2]
+[/textarea]
+[number question="How likely are you to recommend us?" key=recommend min=0 max=10]
+[/number]
+[radio question="How did you hear about us?" key=source]
 - Search engine
 - Social media
-- Friend recommendation
-- Advertisement
-- Other
+- A friend
 [/radio]
-
-[checkbox question="Which features are most important to you?"]
+[checkbox question="Which features matter most to you?" key=features]
 - Speed
 - Security
-- User interface
-- Customer support
 - Price
 [/checkbox]
-
-[dropdown question="How often do you use our product?"]
+[dropdown question="How often do you use the product?" key=frequency]
 - Daily
 - Weekly
-- Monthly
 - Rarely
 [/dropdown]
-
-[star question="Overall satisfaction rating:"]
-[/star]
-
-[number question="How likely are you to recommend us? (1-10)"]
-[/number]
-
-[textarea question="Any additional comments?" required="false"]
-[/textarea]
-
-[thumbs question="Would you purchase again?"]
+[thumbs question="Would you buy again?" key=again]
 [/thumbs]
-
+[textarea question="Anything else?" key=comments required=false class=large-textarea]
+[/textarea]
 [/survey]
 ```
 
