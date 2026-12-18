@@ -92,10 +92,13 @@ if defined?(DiscourseWorkflows)
                   ],
                 },
               )
-              .pluck("survey_fields.question_key", :value)
-              .filter_map do |key, value|
+              .pluck("survey_fields.question_key", "survey_fields.response_type", :value)
+              .filter_map do |key, type, value|
                 number = Integer(value, 10, exception: false)
-                { key: key, value: number } if key.present? && number
+                next if key.blank? || number.nil?
+                next if type == ::SurveyField.response_type[:star] && !number.between?(1, 5)
+
+                { key: key, value: number }
               end
           end
         end
