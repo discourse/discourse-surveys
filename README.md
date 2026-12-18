@@ -133,12 +133,6 @@ Keep each question's key when editing its wording. Keys are unique within a surv
 
 For existing surveys, add keys while keeping the wording unchanged, then save before editing the wording. You can also correct one unkeyed question at a time in its original position. Only reword a question if the old answers still mean the same thing. Adding questions leaves those columns blank for previous respondents.
 
-### Route public submissions
-
-For a star question with `key="setup"`, add `public="true"` to the opening survey tag. With Discourse Workflows enabled, select **Survey submitted** and scope the trigger to your topic. Connect **Check survey answer**, enter `setup` as the question key and set **At or below** to `2`. A missing answer follows the false branch.
-
-The trigger includes the respondent, survey, post and topic IDs, and keyed star and number answers. It excludes written comments. Secret surveys do not start workflows.
-
 ### Complete Example
 
 ```markdown
@@ -324,6 +318,12 @@ Administrators can manage surveys from the admin panel at **Admin â†’ Plugins â†
 - After a response, keep existing questions, assigned keys, types and answer choices.
 - All survey field questions must be unique within a single survey
 - Survey field questions cannot be blank
+
+## Route public submissions
+
+For a star question with `key="setup"`, add `public="true"` to the opening survey tag. With Discourse Workflows enabled, select **Survey submitted** and scope the trigger to your topic. Connect **Check survey answer**, enter `setup` as the question key and set **At or below** to `2`. A missing answer follows the false branch.
+
+The trigger includes the respondent, survey, post and topic IDs, and keyed star and number answers. It excludes written comments. Secret surveys do not start workflows.
 
 ## Technical Details
 
