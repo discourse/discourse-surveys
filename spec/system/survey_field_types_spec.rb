@@ -160,6 +160,33 @@ RSpec.describe "Survey Field Types" do
     end
   end
 
+  it "keeps 100 choices selectable and accepts typed counts for wider ranges" do
+    post = Fabricate(:post, user: admin, raw: <<~MD)
+      [survey name="licenses"]
+      [number question="Rating" min="1" max="100"]
+      [/number]
+      [number question="Licenses" min="0" max="10000"]
+      [/number]
+      [/survey]
+    MD
+
+    visit post.url
+    survey.field("Rating").select_number(100)
+    licenses = survey.field("Licenses")
+    licenses.enter_number(0)
+    expect(survey.submit_button).not_to be_disabled
+
+    licenses.enter_number(10_001)
+    expect(survey.submit_button).to be_disabled
+
+    licenses.enter_number(1.5)
+    expect(survey.submit_button).to be_disabled
+
+    licenses.enter_number(10_000)
+    survey.submit
+    expect(survey).to have_submitted_message
+  end
+
   describe "textarea field" do
     let(:post) { Fabricate(:post, user: admin, raw: <<~MD) }
           [survey name="textarea-survey"]

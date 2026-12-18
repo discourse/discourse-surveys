@@ -50,7 +50,8 @@ module DiscourseSurveys
       if removed.one? && unmatched.one?
         previous = removed.values.first
         replacement = unmatched.first
-        if previous.question_key.nil? && previous.position == replacement["position"]
+        if previous.question_key.nil? && replacement["key"].nil? &&
+             previous.position == replacement["position"]
           removed.clear
           existing[replacement["field-id"]] = previous
         end
