@@ -5,7 +5,7 @@ en:
 
   survey:
     survey: "survey"
-    invalid_condition: "The show-if rule for '%{question}' must reference an earlier star or number question and use a value in its range, for example setup:lte:2."
+    invalid_condition: "The show-if rule for '%{question}' must reference an earlier star or number question and use a value in its range. At least one answer must satisfy the rule, for example setup:lte:2."
     csv:
       no_responses: "No responses yet"
       username: "Username"
