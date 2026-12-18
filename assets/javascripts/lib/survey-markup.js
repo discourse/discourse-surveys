@@ -16,10 +16,8 @@ import {
  * @typedef {Object} SurveyRead
  * @property {SurveyDraft} draft
  * @property {string} source The `[survey]…[/survey]` block as the text has it.
- * @property {boolean} unsupported Whether the block holds something a draft
- *   cannot, so writing the draft back would lose it: content between
- *   questions, a show-if rule without a usable source, or a choice that is
- *   more than one line of text.
+ * @property {boolean} unsupported Whether the builder would lose content or
+ *   cannot identify a unique block to replace.
  */
 
 const DATA_PREFIX = "data-survey-";
@@ -114,7 +112,12 @@ export async function readSurvey(text) {
   draft.title = title;
   draft.extras = name === DEFAULT_NAME ? extras : { name, ...extras };
 
-  return { draft, source: tokens[start].meta.source, unsupported };
+  // The editor replaces the first literal match, which could be a fenced example.
+  const { source } = tokens[start].meta;
+  const offset = text.indexOf(source);
+  unsupported ||= offset === -1 || offset !== text.lastIndexOf(source);
+
+  return { draft, source, unsupported };
 }
 
 /**

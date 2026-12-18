@@ -360,6 +360,8 @@ function validRange(question, scale) {
   return (
     Number.isInteger(min) &&
     Number.isInteger(max) &&
+    min >= -2147483648 &&
+    max <= 2147483647 &&
     min <= max &&
     max - min < scale.maxChoices
   );

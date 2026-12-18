@@ -61,9 +61,7 @@ const previewPost = (draft) => ({
 export async function openSurveyBuilder(modal, { text, onSave }) {
   const read = await readSurvey(text);
 
-  // A survey inside a quote or a list is indented in the text, so the block
-  // that was read cannot be found there to replace.
-  if (read && (read.unsupported || !text.includes(read.source))) {
+  if (read?.unsupported) {
     getOwner(modal)
       .lookup("service:dialog")
       .alert(i18n("discourse_surveys.builder.unsupported"));
