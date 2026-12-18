@@ -1,6 +1,7 @@
 import { trustHTML } from "@ember/template";
 import concatClass from "discourse/helpers/concat-class";
 import { i18n } from "discourse-i18n";
+import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
 import SurveyDropdown from "./fields/dropdown";
 import SurveyNumber from "./fields/number";
 import SurveyOptions from "./fields/options";
@@ -8,43 +9,27 @@ import SurveyStar from "./fields/star";
 import SurveyTextarea from "./fields/textarea";
 import SurveyThumbs from "./fields/thumbs";
 
-const FIELDS = {
-  0: {
-    name: "radio",
-    component: SurveyOptions,
-  },
-  1: {
-    name: "checkbox",
-    component: SurveyOptions,
-  },
-  2: {
-    name: "number",
-    component: SurveyNumber,
-  },
-  3: {
-    name: "textarea",
-    component: SurveyTextarea,
-  },
-  4: {
-    name: "star",
-    component: SurveyStar,
-  },
-  5: {
-    name: "thumbs",
-    component: SurveyThumbs,
-  },
-  6: {
-    name: "dropdown",
-    component: SurveyDropdown,
-  },
-  unknown: {
-    name: "unknown",
-    component: <template>Unknown field type</template>,
-  },
+const COMPONENTS = {
+  radio: SurveyOptions,
+  checkbox: SurveyOptions,
+  number: SurveyNumber,
+  textarea: SurveyTextarea,
+  star: SurveyStar,
+  thumbs: SurveyThumbs,
+  dropdown: SurveyDropdown,
+};
+
+const UNKNOWN = {
+  name: "unknown",
+  component: <template>Unknown field type</template>,
 };
 
 function configFor(field) {
-  return FIELDS[field.response_type] || FIELDS["unknown"];
+  const name = Object.keys(QUESTION_TYPES).find(
+    (type) => QUESTION_TYPES[type].responseType === field.response_type
+  );
+
+  return name ? { name, component: COMPONENTS[name] } : UNKNOWN;
 }
 
 <template>

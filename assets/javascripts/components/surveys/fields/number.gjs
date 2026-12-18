@@ -4,9 +4,9 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import icon from "discourse/helpers/d-icon";
 import { bind } from "discourse/lib/decorators";
+import { QUESTION_TYPES } from "../../../lib/discourse-markdown/survey";
 
-const DEFAULT_MIN = 1;
-const DEFAULT_MAX = 10;
+const { min: DEFAULT_MIN, max: DEFAULT_MAX } = QUESTION_TYPES.number.scale;
 
 export default class SurveyNumber extends Component {
   get numbers() {
