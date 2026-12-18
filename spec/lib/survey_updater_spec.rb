@@ -61,6 +61,15 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(field.survey.survey_responses.pluck(:survey_field_id, :value)).to eq([[field.id, "5"]])
   end
 
+  it "rejects replacing an answered unkeyed question with a new keyed question in the same position" do
+    post = answered_post
+    replacement = post.raw.sub('question="Seats"', 'key="age" question="Age"')
+
+    expect(post.update(raw: replacement)).to eq(false)
+    expect(post.errors[:base]).to include(I18n.t("survey.cannot_edit"))
+    expect(SurveyResponse.find_by!(user_id: user.id).survey_field.question).to eq("Seats")
+  end
+
   it "rejects a type change without losing answers" do
     post = answered_post(key: "seats")
 
