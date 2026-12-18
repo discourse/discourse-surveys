@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+RSpec.describe "Build survey" do
+  # Fabricated users compose in Markdown, while a site defaults to the rich editor.
+  fab!(:admin) { Fabricate(:admin, composition_mode: UserOption.composition_mode_types[:rich]) }
+  fab!(:respondent) { Fabricate(:user, refresh_auto_groups: true) }
+
+  let(:composer) { PageObjects::Components::Composer.new }
+  let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:builder) { PageObjects::Modals::SurveyBuilder.new }
+  let(:survey) { PageObjects::Components::Survey.new }
+  let(:dialog) { PageObjects::Components::Dialog.new }
+
+  before { enable_current_plugin }
+
+  it "lets an author build a survey with a follow-up, then reword it without losing answers" do
+    sign_in(admin)
+    visit("/new-topic")
+    composer.fill_title("How was your setup experience?")
+
+    builder.open_from_composer
+    builder.add_question("star").fill_question("questions.0", "How easy was setup?")
+    builder.add_follow_up("questions.0")
+
+    expect(builder).to have_rule("questions.0.followUps.0.question", operator: "lte", value: 2)
+    expect(builder).to have_answer_type("questions.0.followUps.0.question", "textarea")
+
+    builder.fill_question("questions.0.followUps.0.question", "What got in the way?")
+    builder
+      .add_question("radio")
+      .fill_question("questions.1", "Which device do you use?")
+      .fill_choices("questions.1", "Desktop", "Phone")
+
+    builder.preview.field("How easy was setup?").select_star_rating(2)
+    expect(builder.preview).to have_question("What got in the way?")
+
+    builder.preview.field("How easy was setup?").select_star_rating(4)
+    expect(builder.preview).to have_no_question("What got in the way?")
+
+    builder.save
+
+    expect(builder).to be_closed
+    expect(composer).to have_rich_editor_active
+    expect(builder).to have_block_question("What got in the way?")
+
+    composer.create
+
+    expect(survey).to have_question("Which device do you use?")
+    expect(survey).to have_no_question("What got in the way?")
+
+    sign_in(respondent)
+    visit(Topic.last.url)
+    survey.field("How easy was setup?").select_star_rating(4)
+    expect(survey).to have_no_question("What got in the way?")
+
+    survey.field("How easy was setup?").select_star_rating(2)
+    survey.field("What got in the way?").fill_textarea("The docs")
+    survey.field("Which device do you use?").select_radio_option("Phone")
+    survey.submit
+
+    expect(survey).to have_submitted_message
+
+    answered = SurveyField.find_by(question: "How easy was setup?")
+
+    sign_in(admin)
+    visit(Topic.last.url)
+    topic_page.click_post_action_button(Topic.last.first_post, :edit)
+    builder.open_from_block.fill_question("questions.0", "How easy was the setup?").save
+
+    expect(builder).to have_block_question("How easy was the setup?")
+
+    composer.create
+
+    expect(survey).to have_question("How easy was the setup?")
+    expect(answered.reload).to have_attributes(
+      question: "How easy was the setup?",
+      survey_responses: [have_attributes(value: "2", user_id: respondent.id)],
+    )
+  end
+
+  context "with the Markdown editor" do
+    before do
+      admin.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+      sign_in(admin)
+      visit("/new-topic")
+    end
+
+    it "lets an author insert a survey as markup and reopen it in the builder" do
+      builder.open_from_composer
+      builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
+
+      expect(composer).to have_value(<<~MARKUP)
+        [survey]
+        [thumbs question="Was this useful?" key=was_this_useful]
+        [/thumbs]
+        [/survey]
+      MARKUP
+
+      builder.open_from_composer
+      builder.fill_question("questions.0", "Was this page useful?").save
+
+      expect(composer).to have_value(<<~MARKUP)
+        [survey]
+        [thumbs question="Was this page useful?" key=was_this_useful]
+        [/thumbs]
+        [/survey]
+      MARKUP
+    end
+
+    it "tells an author why a hand-written survey does not open in the builder" do
+      composer.fill_content(<<~MARKUP)
+        [survey]
+        Tell us about setup.
+        [star question="How easy was setup?"]
+        [/star]
+        [/survey]
+      MARKUP
+
+      builder.open_from_composer
+
+      expect(dialog).to have_content(I18n.t("js.discourse_surveys.builder.unsupported"))
+      expect(builder).to be_closed
+    end
+  end
+end

@@ -56,6 +56,10 @@ module PageObjects
       def has_field?(question_text)
         component.has_css?(".field-question", text: question_text)
       end
+
+      # `have_field` is taken by Capybara's own matcher.
+      alias_method :has_question?, :has_field?
+      alias_method :has_no_question?, :has_no_field?
     end
 
     class SurveyField < PageObjects::Components::Base

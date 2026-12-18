@@ -4,6 +4,7 @@ A comprehensive Discourse plugin for creating interactive surveys with multiple 
 
 ## Features
 
+- **Survey Builder**: Build and edit surveys in the composer, follow-up questions included, without writing markup
 - **7 Different Field Types**: Radio buttons, checkboxes, dropdowns, text areas, number selection, star ratings, and thumbs up/down
 - **Required/Optional Fields**: Mark fields as required to ensure completion
 - **Emoji Support**: Use emojis in your survey options
@@ -28,99 +29,115 @@ After installation, enable the plugin in your admin settings:
 
 ## Usage
 
-### Basic Survey Structure
+### Build a survey
 
-All surveys must be wrapped in `[survey]` tags:
+1. In the composer, open the **+** menu and select **Survey builder**. Admins and members of `surveys_allowed_groups` see this option.
+2. Select an answer type under **Add a question**, then write the question. Choice questions take one choice per input. Press Enter in a choice to add the next one.
+3. To ask a follow-up question, select **Add follow-up question** on a star rating or number scale question. Choose when to ask it, for example when the answer is at most 2.
+4. Answer the survey in the preview to check when each follow-up appears. The preview saves nothing.
+5. Select **Insert survey**.
+
+The rich editor shows the survey as one block that lists its questions. The Markdown editor shows the survey as markup.
+
+### Edit a survey
+
+Edit the post that holds the survey. In the rich editor, select the survey block, then select **Edit survey**. In the Markdown editor, open **Survey builder** again. Change the survey, select **Update survey**, then save the post.
+
+Rewording a question keeps its answers, because the builder gives every question a key and never changes it. After a response, keep the existing questions, answer types and choices.
+
+The builder does not open a survey that holds content it would lose, such as text between questions. Edit that survey as markup.
+
+### Write survey markup by hand
+
+The builder writes the markup below. You can also write it yourself.
+
+Wrap the questions in `[survey]` tags:
 
 ```markdown
-[survey name="my-survey" title="Customer Feedback Survey"]
-<!-- Survey fields go here -->
+[survey name=my-survey title="Customer feedback"]
+<!-- Questions go here -->
 [/survey]
 ```
 
-### Survey Attributes
+#### Survey attributes
 
 - `name`: Unique identifier for the survey (defaults to "survey")
 - `title`: Optional title displayed at the top of the survey
 - `public`: Set visibility (future feature)
 - `status`: Survey status (future feature)
 
-### Field Types
+#### Question types
 
-#### 1. Radio Buttons (Single Choice)
+Single choice:
 
 ```markdown
 [radio question="What is your favorite color?"]
 - Red
 - Blue
 - Green
-- Yellow
 [/radio]
 ```
 
-#### 2. Checkboxes (Multiple Choice)
+Multiple choice:
 
 ```markdown
-[checkbox question="Which features do you use? (Select all that apply)"]
+[checkbox question="Which features do you use?"]
 - Email notifications
 - Mobile app
-- Desktop notifications
 - API access
 [/checkbox]
 ```
 
-#### 3. Dropdown Selection
+Dropdown:
 
 ```markdown
 [dropdown question="What is your age group?"]
 - Under 18
-- 18-24
-- 25-34
-- 35-44
-- 45-54
-- 55+
+- 18-34
+- 35+
 [/dropdown]
 ```
 
-#### 4. Text Area (Long Form Text)
+Long text answer:
 
 ```markdown
-[textarea question="Please provide detailed feedback:" required="false"]
+[textarea question="Please provide detailed feedback:" required=false]
 [/textarea]
 ```
 
-#### 5. Number Selection
+Number scale:
 
 ```markdown
-[number question="Rate this feature from 1-10:" min="1" max="10"]
+[number question="Rate this feature from 1 to 10:" min=1 max=10]
 [/number]
 ```
 
-#### 6. Star Rating
+Star rating:
 
 ```markdown
 [star question="How would you rate your overall experience?"]
 [/star]
 ```
 
-#### 7. Thumbs Up/Down
+Thumbs up or down:
 
 ```markdown
 [thumbs question="Would you recommend this to others?"]
 [/thumbs]
 ```
 
-### Field Attributes
+Put each tag on its own line.
 
-All field types support these attributes:
+#### Question attributes
 
 - `question`: The question text (required)
-- `required`: Whether the field must be filled (`true`/`false`, defaults to `true`)
-- `class`: Custom CSS class applied to the field wrapper
-- `min`: Minimum value for number fields
-- `max`: Maximum value for number fields
+- `key`: A stable name for the question. See "Keys" below.
+- `show-if`: When to ask the question. See "Ask a follow-up question" below.
+- `required`: Whether the question must be answered (`true` or `false`, defaults to `true`)
+- `min`, `max`: The range of a number scale (defaults to 1 and 10)
+- `class`: Custom CSS class applied to the question's wrapper
 
-### Ask a follow-up question
+#### Ask a follow-up question
 
 Give the rating a key. On the follow-up, use `show-if=setup:lte:2` to ask for a reason when someone selects one or two stars.
 
@@ -135,13 +152,13 @@ Give the rating a key. On the follow-up, use `show-if=setup:lte:2` to ask for a 
 
 Use an earlier star or number question as the source. Write the rule as `key:operator:integer`. The operators are `lt` (<), `lte` (≤), `eq` (=), `gte` (≥), and `gt` (>). Choose a value within the source range. A hidden or unanswered source hides the follow-up. Changing an answer clears any follow-ups that become hidden.
 
-### Edit a survey in the original post
+#### Keys
 
 Keep each question's key when editing its wording. Keys are unique within a survey and case-sensitive. Start with a letter and use up to 64 ASCII letters, digits, underscores or hyphens.
 
 For existing surveys, add keys while keeping the wording unchanged, then save before editing the wording. You can also correct one unkeyed question at a time in its original position. Only reword a question if the old answers still mean the same thing. Adding questions leaves those columns blank for previous respondents.
 
-### Complete Example
+#### Complete example
 
 ```markdown
 [survey name=product-feedback title="Product feedback"]
@@ -220,12 +237,12 @@ Supported formatting:
 You can add a custom CSS class to any survey field using the `class` attribute. This is useful for controlling the appearance of individual fields via custom CSS in your Discourse theme.
 
 ```markdown
-[survey name="styled-survey"]
+[survey name=styled-survey]
 
-[textarea question="Your name:" class="small-textarea"]
+[textarea question="Your name:" class=small-textarea]
 [/textarea]
 
-[textarea question="Detailed feedback:" class="large-textarea"]
+[textarea question="Detailed feedback:" class=large-textarea]
 [/textarea]
 
 [/survey]
@@ -248,7 +265,7 @@ Then add custom CSS to style those fields:
 The `class` attribute works on all field types, so you can style any field:
 
 ```markdown
-[radio question="Pick one:" class="highlighted-field"]
+[radio question="Pick one:" class=highlighted-field]
 - Option A
 - Option B
 [/radio]
@@ -257,16 +274,16 @@ The `class` attribute works on all field types, so you can style any field:
 ### Mixed Required and Optional Fields
 
 ```markdown
-[survey name="mixed-survey"]
+[survey name=mixed-survey]
 
-[radio question="What is your role?" required="true"]
+[radio question="What is your role?" required=true]
 - Developer
 - Designer
 - Manager
 - Other
 [/radio]
 
-[textarea question="Any additional thoughts?" required="false"]
+[textarea question="Any additional thoughts?" required=false]
 [/textarea]
 
 [/survey]
@@ -275,7 +292,7 @@ The `class` attribute works on all field types, so you can style any field:
 ## User Experience
 
 ### For Survey Creators
-1. Write your survey using the markdown syntax above
+1. Build your survey with the survey builder in the composer
 2. Post it in any topic where you have posting permissions
 3. The survey will automatically appear as an interactive form
 4. Users can submit responses immediately

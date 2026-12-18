@@ -46,7 +46,7 @@ export default class Survey extends Component {
   }
 
   get canSubmitResponse() {
-    if (this.loading) {
+    if (this.loading || this.args.preview) {
       return false;
     }
 
