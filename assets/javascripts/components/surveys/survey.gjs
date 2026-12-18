@@ -12,6 +12,14 @@ import { not } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
 import SurveyField from "./field";
 
+const comparisons = {
+  lt: (answer, threshold) => answer < threshold,
+  lte: (answer, threshold) => answer <= threshold,
+  eq: (answer, threshold) => answer === threshold,
+  gte: (answer, threshold) => answer >= threshold,
+  gt: (answer, threshold) => answer > threshold,
+};
+
 export default class Survey extends Component {
   @service currentUser;
 
@@ -19,6 +27,26 @@ export default class Survey extends Component {
   @tracked submitted = false;
 
   response = trackedObject();
+
+  get visibleFields() {
+    const answers = new Map();
+    return this.survey.fields.filter((field) => {
+      if (field.show_if) {
+        const [key, operator, threshold] = field.show_if.split(":");
+        if (
+          !answers.has(key) ||
+          !comparisons[operator](answers.get(key), Number(threshold))
+        ) {
+          return false;
+        }
+      }
+      const value = this.response[field.digest];
+      if (field.question_key && value != null) {
+        answers.set(field.question_key, Number(value));
+      }
+      return true;
+    });
+  }
 
   get survey() {
     return this.args.post.surveys?.find((s) => s.name === this.args.surveyName);
@@ -30,7 +58,7 @@ export default class Survey extends Component {
     }
 
     const requiredFields = [];
-    this.survey.fields.map((field) => {
+    this.visibleFields.map((field) => {
       if (field.response_required) {
         requiredFields.push(field.digest);
       }
@@ -91,6 +119,13 @@ export default class Survey extends Component {
     } else {
       response[fieldInfo.fieldId] = fieldInfo.value;
     }
+
+    const visible = new Set(this.visibleFields.map((field) => field.digest));
+    for (const digest of Object.keys(response)) {
+      if (!visible.has(digest)) {
+        delete response[digest];
+      }
+    }
   }
 
   @action
@@ -142,7 +177,7 @@ export default class Survey extends Component {
       {{/if}}
 
       <div class="survey-fields-container">
-        {{#each this.survey.fields as |field|}}
+        {{#each this.visibleFields as |field|}}
           <SurveyField
             @field={{field}}
             @response={{this.response}}

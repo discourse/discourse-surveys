@@ -49,6 +49,10 @@ module PageObjects
         SurveyField.new(question_text, component)
       end
 
+      def has_no_field?(question_text)
+        component.has_no_css?(".field-question", text: question_text)
+      end
+
       def has_field?(question_text)
         component.has_css?(".field-question", text: question_text)
       end
