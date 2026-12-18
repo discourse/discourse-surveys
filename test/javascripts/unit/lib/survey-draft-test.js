@@ -4,7 +4,7 @@ import {
   newFollowUp,
   newQuestion,
   problemsIn,
-  ruleValues,
+  ruleBounds,
   toPreviewSurvey,
   withKeys,
   withOperator,
@@ -37,12 +37,20 @@ module("Unit | Lib | survey-draft", function () {
   test("rules only offer thresholds an answer can meet", function (assert) {
     const star = question("star");
 
-    assert.deepEqual(ruleValues(star, "lte"), [1, 2, 3, 4, 5], "any rating");
-    assert.deepEqual(ruleValues(star, "lt"), [2, 3, 4, 5], "none is below 1");
-    assert.deepEqual(ruleValues(star, "gt"), [1, 2, 3, 4], "none is above 5");
+    assert.deepEqual(ruleBounds(star, "lte"), { min: 1, max: 5 }, "any rating");
     assert.deepEqual(
-      ruleValues(question("number", { min: 5, max: 1 }), "eq"),
-      [],
+      ruleBounds(star, "lt"),
+      { min: 2, max: 5 },
+      "none is below 1"
+    );
+    assert.deepEqual(
+      ruleBounds(star, "gt"),
+      { min: 1, max: 4 },
+      "none is above 5"
+    );
+    assert.deepEqual(
+      ruleBounds(question("number", { min: 5, max: 1 }), "eq"),
+      null,
       "a source without a valid range offers nothing"
     );
     assert.deepEqual(

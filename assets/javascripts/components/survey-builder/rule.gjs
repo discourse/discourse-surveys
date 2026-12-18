@@ -2,21 +2,36 @@ import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { i18n } from "discourse-i18n";
-import { SHOW_IF } from "../../lib/discourse-markdown/survey";
-import { ruleValues, withOperator } from "../../lib/survey-draft";
+import { QUESTION_TYPES, SHOW_IF } from "../../lib/discourse-markdown/survey";
+import { ruleBounds, withOperator } from "../../lib/survey-draft";
 
 const OPERATORS = Object.keys(SHOW_IF);
 
-/**
- * The rule that shows a follow-up question. Both controls are lists built from
- * the source question, so a rule the server would refuse cannot be picked.
- */
 export default class SurveyBuilderRule extends Component {
+  get bounds() {
+    return ruleBounds(this.args.source, this.args.rule.op);
+  }
+
+  get useInput() {
+    const bounds = this.bounds;
+    return (
+      bounds &&
+      bounds.max - bounds.min >= QUESTION_TYPES.number.scale.maxChoices
+    );
+  }
+
   // A value the source no longer allows stays listed, so the control shows
   // what the rule holds until the author picks another.
   get values() {
-    const { rule, source } = this.args;
-    const values = ruleValues(source, rule.op);
+    const { rule } = this.args;
+    const bounds = this.bounds;
+    const values =
+      bounds && !this.useInput
+        ? Array.from(
+            { length: bounds.max - bounds.min + 1 },
+            (_, i) => bounds.min + i
+          )
+        : [];
 
     return values.includes(rule.value) ? values : [rule.value, ...values];
   }
@@ -59,25 +74,43 @@ export default class SurveyBuilderRule extends Component {
         </field.Control>
       </@fields.Field>
 
-      <@fields.Field
-        class="survey-builder-rule__value"
-        @name="value"
-        @onSet={{this.setValue}}
-        @showTitle={{false}}
-        @title={{i18n "discourse_surveys.builder.rule.value"}}
-        @type="select"
-        as |field|
-      >
-        <field.Control
-          aria-label={{i18n "discourse_surveys.builder.rule.value"}}
-          @includeNone={{false}}
-          as |select|
+      {{#if this.useInput}}
+        <@fields.Field
+          class="survey-builder-rule__value"
+          @name="value"
+          @showTitle={{false}}
+          @title={{i18n "discourse_surveys.builder.rule.value"}}
+          @type="input-number"
+          as |field|
         >
-          {{#each this.values as |value|}}
-            <select.Option @value={{value}}>{{value}}</select.Option>
-          {{/each}}
-        </field.Control>
-      </@fields.Field>
+          <field.Control
+            aria-label={{i18n "discourse_surveys.builder.rule.value"}}
+            max={{this.bounds.max}}
+            min={{this.bounds.min}}
+            step="1"
+          />
+        </@fields.Field>
+      {{else}}
+        <@fields.Field
+          class="survey-builder-rule__value"
+          @name="value"
+          @onSet={{this.setValue}}
+          @showTitle={{false}}
+          @title={{i18n "discourse_surveys.builder.rule.value"}}
+          @type="select"
+          as |field|
+        >
+          <field.Control
+            aria-label={{i18n "discourse_surveys.builder.rule.value"}}
+            @includeNone={{false}}
+            as |select|
+          >
+            {{#each this.values as |value|}}
+              <select.Option @value={{value}}>{{value}}</select.Option>
+            {{/each}}
+          </field.Control>
+        </@fields.Field>
+      {{/if}}
     </div>
   </template>
 }

@@ -108,9 +108,7 @@ export default class SurveyBuilderModal extends Component {
     rejected.forEach(({ path, code }) =>
       addError(path, {
         title: problemTitle(path),
-        message: i18n(`discourse_surveys.builder.problems.${code}`, {
-          max: QUESTION_TYPES.number.scale.maxChoices,
-        }),
+        message: i18n(`discourse_surveys.builder.problems.${code}`),
       })
     );
   }

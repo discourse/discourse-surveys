@@ -7,7 +7,7 @@ import { QUESTION_TYPES } from "./discourse-markdown/survey";
  *
  * A rule is compared against the answer of the question it hangs under. It
  * holds no key: its place in the tree is the reference.
- * @typedef {{ op: Operator, value: number }} Rule
+ * @typedef {{ op: Operator, value: number|null }} Rule
  *
  * @typedef {Object} Question
  * @property {QuestionType} type
@@ -105,29 +105,21 @@ export function scaleOf(question) {
 }
 
 /**
- * The thresholds a rule on a source can use with an operator: the ones inside
- * the source's scale that at least one answer meets. Empty while the source
- * has no valid scale.
+ * The thresholds that at least one answer can satisfy.
  *
  * @param {Question} source
  * @param {Operator} op
- * @returns {number[]}
+ * @returns {{ min: number, max: number }|null}
  */
-export function ruleValues(source, op) {
-  const { scale } = QUESTION_TYPES[source.type];
-
-  if (!scale || (scale.editable && !validRange(source, scale))) {
-    return [];
+export function ruleBounds(source, op) {
+  const scale = scaleOf(source);
+  if (!scale || !validRange(scale)) {
+    return null;
   }
 
-  const { min, max } = scaleOf(source);
-  const first = op === "lt" ? min + 1 : min;
-  const last = op === "gt" ? max - 1 : max;
-
-  return Array.from(
-    { length: Math.max(0, last - first + 1) },
-    (_, index) => first + index
-  );
+  const min = op === "lt" ? scale.min + 1 : scale.min;
+  const max = op === "gt" ? scale.max - 1 : scale.max;
+  return min <= max ? { min, max } : null;
 }
 
 /**
@@ -140,15 +132,15 @@ export function ruleValues(source, op) {
  * @returns {Rule}
  */
 export function withOperator(rule, op, source) {
-  const values = ruleValues(source, op);
+  const bounds = ruleBounds(source, op);
 
-  if (values.length === 0) {
+  if (!bounds || rule.value === null) {
     return { ...rule, op };
   }
 
   return {
     op,
-    value: Math.max(values[0], Math.min(values.at(-1), rule.value)),
+    value: Math.max(bounds.min, Math.min(bounds.max, rule.value)),
   };
 }
 
@@ -263,12 +255,20 @@ export function problemsIn(draft) {
       problems.push(...choiceProblems(question, path));
     }
 
-    if (type.scale?.editable && !validRange(question, type.scale)) {
+    if (type.scale?.editable && !validRange(scaleOf(question))) {
       problems.push({ path: `${path}.min`, code: "invalid_range" });
     }
 
-    if (when && !ruleValues(parent, when.op).includes(when.value)) {
-      problems.push({ path: `${rulePath}.value`, code: "rule_out_of_range" });
+    if (when) {
+      const bounds = ruleBounds(parent, when.op);
+      if (
+        !bounds ||
+        !Number.isInteger(when.value) ||
+        when.value < bounds.min ||
+        when.value > bounds.max
+      ) {
+        problems.push({ path: `${rulePath}.value`, code: "rule_out_of_range" });
+      }
     }
   });
 
@@ -290,11 +290,8 @@ export function toPreviewSurvey(draft) {
     const id = `q${path.match(/\d+/g).join("-")}`;
     ids.set(question, id);
 
-    // A range that is still being typed could ask for millions of choices.
-    const scale =
-      type.scale?.editable && !validRange(question, type.scale)
-        ? type.scale
-        : scaleOf(question);
+    const range = scaleOf(question);
+    const scale = range && !validRange(range) ? type.scale : range;
 
     return {
       digest: id,
@@ -354,16 +351,13 @@ function choiceProblems(question, path) {
   return problems;
 }
 
-function validRange(question, scale) {
-  const { min, max } = scaleOf(question);
-
+function validRange({ min, max }) {
   return (
     Number.isInteger(min) &&
     Number.isInteger(max) &&
     min >= -2147483648 &&
     max <= 2147483647 &&
-    min <= max &&
-    max - min < scale.maxChoices
+    min <= max
   );
 }
 

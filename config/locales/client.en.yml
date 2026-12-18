@@ -63,8 +63,8 @@ en:
           duplicate_question: "Another question already uses this wording."
           too_few_choices: "Add at least one choice."
           duplicate_choice: "Another choice already uses this text."
-          invalid_range: "Use whole numbers, the lowest first, for a scale of at most %{max} numbers."
-          rule_out_of_range: "Pick a value that an answer to the question above can have."
+          invalid_range: "Use whole numbers between -2,147,483,648 and 2,147,483,647, lowest first."
+          rule_out_of_range: "Choose a whole number in the scale that at least one answer can match."
           not_plain_text: "This text would break the survey. Reword it."
         summary:
           untitled: "Survey"

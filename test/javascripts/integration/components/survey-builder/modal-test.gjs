@@ -156,6 +156,34 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
     );
   });
 
+  test("a wide scale takes a typed follow-up threshold", async function (assert) {
+    const saved = await renderBuilder();
+    const form = formKit();
+    const followUp = "questions.0.followUps.0";
+
+    await addQuestion("number");
+    await form.field("questions.0.text").fillIn("Seats");
+    await form.field("questions.0.min").fillIn("0");
+    await form.field("questions.0.max").fillIn("10000");
+    await click(".survey-builder-question__add-follow-up");
+    await form.field(`${followUp}.question.text`).fillIn("Which plan?");
+    await form.field(`${followUp}.when.op`).select("gt");
+
+    assert
+      .dom(".survey-builder-rule__value input")
+      .hasAttribute("max", "9999", "a higher answer must be possible");
+    await form.field(`${followUp}.when.value`).fillIn("10000");
+    await click(".survey-builder__save");
+    assert.deepEqual(saved, [], "an unreachable threshold blocks saving");
+
+    await form.field(`${followUp}.when.value`).fillIn("5000");
+    await click(".survey-builder__save");
+    assert.true(
+      saved[0].includes("show-if=seats:gt:5000"),
+      "the typed threshold is saved"
+    );
+  });
+
   test("a follow-up can have a follow-up of its own", async function (assert) {
     const saved = await renderBuilder();
     const form = formKit();
