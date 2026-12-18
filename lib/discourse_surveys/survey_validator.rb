@@ -67,12 +67,9 @@ module DiscourseSurveys
     def valid_conditions?(survey)
       ranges = {}
       survey["fields"].each do |field|
-        if field["show-if"]
-          match = /\A([^:]+):(?:lt|lte|eq|gte|gt):(-?\d{1,10})\z/.match(field["show-if"])
-          unless match && ranges[match[1]]&.cover?(match[2].to_i)
-            @post.errors.add(:base, I18n.t("survey.invalid_condition", question: field["question"]))
-            return false
-          end
+        if field["show-if"] && !valid_condition?(field["show-if"], ranges)
+          @post.errors.add(:base, I18n.t("survey.invalid_condition", question: field["question"]))
+          return false
         end
 
         next if field["key"].blank?
@@ -86,6 +83,20 @@ module DiscourseSurveys
           ranges[field["key"]] = min..max
         end
       end
+      true
+    end
+
+    def valid_condition?(condition, ranges)
+      match = /\A([^:]+):(lt|lte|eq|gte|gt):(-?\d{1,10})\z/.match(condition)
+      return false unless match
+
+      key, operator, value = match.captures
+      range = ranges[key]
+      threshold = value.to_i
+      return false unless range&.cover?(threshold)
+      return false if operator == "lt" && threshold == range.begin
+      return false if operator == "gt" && threshold == range.end
+
       true
     end
 
