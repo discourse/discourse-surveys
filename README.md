@@ -4,7 +4,7 @@ A comprehensive Discourse plugin for creating interactive surveys with multiple 
 
 ## Features
 
-- **Survey**: Build and edit surveys in the composer, follow-up questions included, without writing markup
+- **Build survey**: Build and edit surveys in the composer, follow-up questions included, without writing markup
 - **7 Different Field Types**: Radio buttons, checkboxes, dropdowns, text areas, number selection, star ratings, and thumbs up/down
 - **Required/Optional Fields**: Mark fields as required to ensure completion
 - **Emoji Support**: Use emojis in your survey options
@@ -31,7 +31,7 @@ After installation, enable the plugin in your admin settings:
 
 ### Build a survey
 
-1. In the composer, open the **+** menu and select **Survey**. Admins and members of `surveys_allowed_groups` see this option.
+1. In the composer, open the **+** menu and select **Build survey**. Admins and members of `surveys_allowed_groups` see this option.
 2. Select an answer type under **Add a question**, then write the question. Select **Required** to make the question optional.
    For choice questions, press Enter to move to the next choice. Drag a choice by its handle or select the handle to move it.
 3. To ask a follow-up question, select **Add follow-up question** on a star rating or number scale question. Choose when to ask it, for example when the answer is at most 2.
@@ -42,7 +42,7 @@ In the rich editor, the builder opens inside your post. Select **Insert survey**
 
 ### Edit a survey
 
-Edit the post that holds the survey. In the rich editor, select the survey block, then select **Edit survey**. In the Markdown editor, open **Survey** again. Change the survey, select **Update survey**, then save the post.
+Edit the post that holds the survey. In the rich editor, select the survey block, then select **Edit survey**. In the Markdown editor, open **Build survey** again. Change the survey, select **Update survey**, then save the post.
 
 Rewording a question keeps its answers, because the builder gives every question a key and never changes it. Once someone has responded, the editor protects existing questions from deletion and locks their answer types, choices and choice order. You can still add questions or change the wording.
 
