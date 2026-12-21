@@ -3,10 +3,10 @@ import { previewSourceNode } from "discourse/lib/composer/preview-block";
 import { i18n } from "discourse-i18n";
 import SurveyComposerPreview from "../components/survey-builder/composer-preview";
 import InlineSurveyBuilder from "../components/survey-builder/inline";
+import { SURVEY_WRAPPER_TOKEN } from "./discourse-markdown/survey";
 import { emptyDraft } from "./survey-draft";
 import { readSurvey } from "./survey-markup";
 
-const WRAPPER = "div_survey_wrap";
 const BUILDER = "discourse-surveys:builder";
 
 async function editSurvey(view, context, target) {
@@ -46,6 +46,7 @@ async function editSurvey(view, context, target) {
 
 function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
   const { Decoration, DecorationSet } = pmView;
+  const cleanups = new WeakMap();
 
   function widget(view, model) {
     const context = getContext();
@@ -69,8 +70,13 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
         );
         pmHistory.closeHistory(tr);
         const { selection } = active;
-        if (model.isNew && selection.$from.depth !== 1) {
-          // Keep the entire quote or list intact and insert beside it.
+        const emptyTopParagraph =
+          selection.empty &&
+          selection.$from.depth === 1 &&
+          selection.$from.parent.type.name === "paragraph" &&
+          selection.$from.parent.content.size === 0;
+        if (model.isNew && !emptyTopParagraph) {
+          // Keep quotes, lists, headings, code blocks, and typed paragraphs intact.
           const pos = blockBoundary(selection);
           tr.insert(pos, node);
           tr.setSelection(pmState.NodeSelection.create(tr.doc, pos));
@@ -110,13 +116,13 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
       ? tr.selection
       : pmState.NodeSelection.create(tr.doc, pos);
     const anchor = isNew ? blockBoundary(selection) : pos;
-    let mounted;
     const decorations = [
       Decoration.widget(
         anchor,
         (view) => {
-          mounted = widget(view, model);
-          return mounted.dom;
+          const { dom, destroy } = widget(view, model);
+          cleanups.set(dom, destroy);
+          return dom;
         },
         {
           stopEvent(event) {
@@ -126,7 +132,10 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
             return true;
           },
           ignoreSelection: true,
-          destroy: () => mounted.destroy(),
+          destroy: (dom) => {
+            cleanups.get(dom)?.();
+            cleanups.delete(dom);
+          },
         }
       ),
     ];
@@ -261,13 +270,13 @@ const extension = {
   },
 
   parse: {
-    [WRAPPER](state, token, tokens, index) {
+    [SURVEY_WRAPPER_TOKEN](state, token, tokens, index) {
       // Cooking needs the tokens inside a survey; the editor keeps the markup
       // instead, so they are dropped before any other handler sees them.
       let depth = 1;
       let close = index;
       while (depth > 0 && ++close < tokens.length) {
-        if (tokens[close].type === WRAPPER) {
+        if (tokens[close].type === SURVEY_WRAPPER_TOKEN) {
           depth += tokens[close].nesting;
         }
       }

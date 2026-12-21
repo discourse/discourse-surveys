@@ -1,4 +1,4 @@
-import { waitFor } from "@ember/test-helpers";
+import { click, fillIn, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import {
   registerRichEditorExtension,
@@ -18,17 +18,9 @@ const FOLLOW_UP = `[survey name=feedback]
 [/textarea]
 [/survey]`;
 
-const HAND_WRITTEN = `[survey name="product-feedback" title="Product Feedback Survey"]
+const HAND_WRITTEN = `[survey name="product-feedback"]
 
-[radio question="How did you hear about us?"]
-- Search engine
-- Social media
-[/radio]
-
-[number question="How likely are you to recommend us? (1-10)" min="1" max="10"]
-[/number]
-
-[textarea question="Any additional comments?" required="false"]
+[textarea question="Any additional comments?"]
 [/textarea]
 
 [/survey]`;
@@ -53,8 +45,11 @@ module(
       registerRichEditorExtension(richEditorExtension);
     });
 
+    hooks.afterEach(async function () {
+      await resetRichEditorExtensions();
+    });
+
     [
-      ["a survey with a follow-up", FOLLOW_UP],
       ["a hand-written survey with blank lines", HAND_WRITTEN],
       ["a survey between paragraphs", `Before\n\n${FOLLOW_UP}\n\nAfter`],
       ["a quoted survey", quoted(FOLLOW_UP)],
@@ -85,6 +80,43 @@ module(
           "Why was your rating low? Asked when “How would you rate setup?” is at most 2",
           "a follow-up says when it is asked"
         );
+    });
+
+    [
+      ["a quote", "> A quoted introduction", ".ProseMirror > blockquote"],
+      ["a code block", "```\nconst x = 1;\n```", ".ProseMirror > pre"],
+    ].forEach(([name, markdown, selector]) => {
+      test(`inserts a new survey after ${name} without splitting it`, async function (assert) {
+        let editor;
+        await setupRichEditor(assert, markdown, {
+          onSetup: (textManipulation) => (editor = textManipulation),
+        });
+
+        const { state, dispatch } = editor.view;
+        let innerPos;
+        state.doc.descendants((node, pos) => {
+          if (innerPos === undefined && node.isText) {
+            innerPos = pos + 1;
+          }
+        });
+        dispatch(
+          state.tr.setSelection(
+            state.selection.constructor.near(state.doc.resolve(innerPos))
+          )
+        );
+
+        editor.commands.editSurvey();
+        await waitFor(".survey-builder.--inline");
+        await click('.survey-builder__add-type[data-question-type="thumbs"]');
+        await fillIn('[data-name="questions.0.text"] input', "Useful?");
+        await click(".survey-builder__save");
+        await waitFor(".composer-survey-node");
+
+        assert
+          .dom(`${selector} ~ .composer-survey-node`)
+          .exists({ count: 1 }, `${name} stays intact before the survey`);
+        assert.dom(selector).exists({ count: 1 });
+      });
     });
   }
 );

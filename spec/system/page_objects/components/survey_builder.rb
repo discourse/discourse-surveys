@@ -66,28 +66,8 @@ module PageObjects
         self
       end
 
-      def has_rule?(path, operator:, value:)
-        rule = path.delete_suffix("question") + "when"
-
-        form.field("#{rule}.op").has_value?(operator) &&
-          form.field("#{rule}.value").has_value?(value.to_s)
-      end
-
-      def has_answer_type?(path, type)
-        form.field("#{path}.type").has_value?(type)
-      end
-
       def delete_survey
         find("#{BUILDER_SELECTOR} .survey-builder__delete").click
-      end
-
-      def toggle_preview
-        find("#{BUILDER_SELECTOR} .survey-builder__toggle-preview").click
-        self
-      end
-
-      def has_disabled_preview?
-        has_css?("#{BUILDER_SELECTOR} .survey-builder__toggle-preview:disabled")
       end
 
       def has_locked_question?(path)
@@ -97,19 +77,6 @@ module PageObjects
 
       def has_no_edit_toolbar?
         has_no_css?(".composer-preview-toolbar__survey-edit")
-      end
-
-      def has_block_after_quote?
-        has_css?(".ProseMirror blockquote ~ #{BLOCK_SELECTOR}")
-      end
-
-      def fill_maximum(path, value)
-        form.field("#{path}.max").fill_in(value)
-        self
-      end
-
-      def preview
-        PageObjects::Components::Survey.new("#{BUILDER_SELECTOR} .survey-builder__preview .survey")
       end
 
       def save

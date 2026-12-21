@@ -154,6 +154,11 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
 
     assert.dom(".survey-builder__editor").isNotVisible();
     assert.dom(PREVIEW).includesText("How easy was setup?");
+    assert.strictEqual(
+      find(PREVIEW).closest("form"),
+      null,
+      "preview sits outside the builder form"
+    );
 
     body.style.width = "52rem";
     await waitFor(".survey-builder__editor");
@@ -289,25 +294,6 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
     );
   });
 
-  test("an optional question stays optional when reopened", async function (assert) {
-    const saved = await renderBuilder();
-    const requirement = ".survey-builder-question__requirement";
-
-    await addQuestion("textarea");
-    await formKit().field("questions.0.text").fillIn("Anything else?");
-    assert
-      .dom(requirement)
-      .hasAttribute("aria-pressed", "true", "required by default");
-
-    await click(requirement);
-    await click(".survey-builder__save");
-    await renderBuilder((await readSurvey(saved[0])).draft);
-
-    assert
-      .dom(requirement)
-      .hasAttribute("aria-pressed", "false", "the saved question is optional");
-  });
-
   test("names what is missing instead of saving", async function (assert) {
     const saved = await renderBuilder();
 
@@ -355,14 +341,16 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
     );
   });
 
-  test("rewording a question keeps its key", async function (assert) {
+  test("rewording a question keeps its key and optional setting", async function (assert) {
     const { draft } = await readSurvey(`[survey name=feedback]
 [star question="How would you rate setup?" key=setup]
 [/star]
-[textarea question="Why was your rating low?" key=why show-if=setup:lte:2]
+[textarea question="Why was your rating low?" key=why show-if=setup:lte:2 required=false]
 [/textarea]
 [/survey]`);
     const saved = await renderBuilder(draft);
+    const requirement =
+      '[data-question-path="questions.0"] .survey-builder-question__requirement';
 
     assert
       .dom(".survey-builder__save")
@@ -370,15 +358,24 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
     assert
       .dom(".survey-builder-question.--follow-up")
       .exists({ count: 1 }, "the follow-up comes back under its source");
+    assert
+      .dom(
+        '[data-question-path="questions.0.followUps.0.question"] .survey-builder-question__requirement'
+      )
+      .hasAttribute("aria-pressed", "false", "the saved follow-up is optional");
+    assert
+      .dom(requirement)
+      .hasAttribute("aria-pressed", "true", "required by default");
 
+    await click(requirement);
     await formKit().field("questions.0.text").fillIn("How was the setup?");
     await click(".survey-builder__save");
 
     assert.deepEqual(saved, [
       `[survey name=feedback]
-[star question="How was the setup?" key=setup]
+[star question="How was the setup?" key=setup required=false]
 [/star]
-[textarea question="Why was your rating low?" key=why show-if=setup:lte:2]
+[textarea question="Why was your rating low?" key=why show-if=setup:lte:2 required=false]
 [/textarea]
 [/survey]`,
     ]);

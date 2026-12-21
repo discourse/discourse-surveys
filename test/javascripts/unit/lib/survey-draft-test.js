@@ -182,26 +182,27 @@ module("Unit | Lib | survey-draft", function () {
       ],
     });
     const survey = toPreviewSurvey({ ...draftOf(source), title: "Feedback" });
+    const [parent, child] = survey.fields;
 
     assert.strictEqual(survey.title, "Feedback");
     assert.deepEqual(
-      survey.fields.map((field) => [
-        field.digest,
-        field.question,
-        field.show_if,
-        field.response_required,
-      ]),
-      [
-        ["q0", "Rate &lt;b&gt;setup&lt;/b&gt;", null, true],
-        ["q0-0", "Why?", "q0:lte:2", false],
-      ],
-      "fields come in writing order, text escaped, the rule on its source"
+      [parent.question, child.question],
+      ["Rate &lt;b&gt;setup&lt;/b&gt;", "Why?"],
+      "fields come in writing order with HTML escaped"
     );
+    assert.strictEqual(parent.show_if, null);
+    assert.strictEqual(
+      child.show_if,
+      `${parent.question_key}:lte:2`,
+      "follow-up rule references its source"
+    );
+    assert.true(parent.response_required);
+    assert.false(child.response_required);
     assert.deepEqual(
-      survey.fields[1].options.map((option) => option.html),
+      child.options.map((option) => option.html),
       ["Slow", "Hard"],
       "blank choices are left out"
     );
-    assert.true(survey.fields[1].is_multiple_choice);
+    assert.true(child.is_multiple_choice);
   });
 });

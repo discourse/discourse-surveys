@@ -24,13 +24,14 @@ const UNKNOWN = {
   component: <template>Unknown field type</template>,
 };
 
-function configFor(field) {
-  const name = Object.keys(QUESTION_TYPES).find(
-    (type) => QUESTION_TYPES[type].responseType === field.response_type
-  );
+const FIELDS = Object.fromEntries(
+  Object.entries(QUESTION_TYPES).map(([name, { responseType }]) => [
+    responseType,
+    { name, component: COMPONENTS[name] },
+  ])
+);
 
-  return name ? { name, component: COMPONENTS[name] } : UNKNOWN;
-}
+const configFor = (field) => FIELDS[field.response_type] ?? UNKNOWN;
 
 <template>
   <div

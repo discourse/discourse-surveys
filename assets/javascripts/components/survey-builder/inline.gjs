@@ -20,7 +20,7 @@ export default class InlineSurveyBuilder extends Component {
 
   @action
   setup() {
-    if (!this.composer.disableSubmit) {
+    if (!this.composer._disableSubmit) {
       this.composer.disableSubmit = true;
       this.#disabledSubmit = true;
     }
@@ -37,12 +37,13 @@ export default class InlineSurveyBuilder extends Component {
       <SurveyBuilderEditor @model={{@options.model}} as |Body Actions|>
         <Body />
         <div class="survey-builder__actions">
-          <Actions />
-          <DButton
-            class="btn-flat survey-builder__cancel"
-            @action={{@options.cancel}}
-            @label="cancel"
-          />
+          <Actions>
+            <DButton
+              class="btn-flat survey-builder__cancel"
+              @action={{@options.cancel}}
+              @label="cancel"
+            />
+          </Actions>
         </div>
       </SurveyBuilderEditor>
     </div>

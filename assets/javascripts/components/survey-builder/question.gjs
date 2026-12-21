@@ -9,7 +9,10 @@ import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
+import {
+  fieldDigest,
+  QUESTION_TYPES,
+} from "../../lib/discourse-markdown/survey";
 import { newFollowUp, newQuestion } from "../../lib/survey-draft";
 import ChoiceList from "./choice-list";
 import SurveyBuilderRule from "./rule";
@@ -55,10 +58,10 @@ export default class SurveyBuilderQuestion extends Component {
     } = this.args;
     return Boolean(
       origin &&
-      answeredSurvey?.fields.some((field) =>
-        field.question_key
-          ? field.question_key === origin.key
-          : field.question === origin.text
+      answeredSurvey?.fields.some(
+        (field) =>
+          field.digest === origin.digest ||
+          (!field.question_key && field.digest === fieldDigest(origin.text))
       )
     );
   }
@@ -215,12 +218,12 @@ export default class SurveyBuilderQuestion extends Component {
           }}
         />
         <div
-          class="survey-builder-question__actions"
-          role="group"
           aria-label={{i18n
             "discourse_surveys.builder.actions"
             label=(or @question.text this.heading)
           }}
+          class="survey-builder-question__actions"
+          role="group"
         >
           {{#if (gt @siblings.length 1)}}
             <DButton

@@ -33,7 +33,9 @@ export default class SurveyBuilderRule extends Component {
           )
         : [];
 
-    return values.includes(rule.value) ? values : [rule.value, ...values];
+    return rule.value == null || values.includes(rule.value)
+      ? values
+      : [rule.value, ...values];
   }
 
   @action
@@ -43,7 +45,7 @@ export default class SurveyBuilderRule extends Component {
 
   @action
   setValue(value, { set, name }) {
-    set(name, Number(value));
+    set(name, value === "" || value === null ? null : Number(value));
   }
 
   <template>

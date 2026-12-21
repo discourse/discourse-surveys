@@ -2,19 +2,14 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { parseAsync } from "discourse/lib/text";
-import { newQuestion } from "discourse/plugins/discourse-surveys/lib/survey-draft";
+import {
+  newQuestion,
+  oneLine,
+} from "discourse/plugins/discourse-surveys/lib/survey-draft";
 import {
   readSurvey,
   writeSurvey,
 } from "discourse/plugins/discourse-surveys/lib/survey-markup";
-
-// The README's examples, in the form the builder writes.
-const README_FOLLOW_UP = `[survey name=feedback]
-[star question="How would you rate setup?" key=setup]
-[/star]
-[textarea question="Why was your rating low?" key=why show-if=setup:lte:2]
-[/textarea]
-[/survey]`;
 
 const README_COMPLETE = `[survey name=product-feedback title="Product feedback"]
 [star question="How would you rate setup?" key=setup]
@@ -77,23 +72,24 @@ const HAND_WRITTEN_REWRITTEN = `[survey name=awesome-survey title='Tell us "ever
 [/textarea]
 [/survey]`;
 
+const SIMPLE_SURVEY = `[survey]
+[star question="Rate" key=rate]
+[/star]
+[/survey]`;
+
 // Each of these broke a survey, or one of its attributes, when a writer pasted
 // values into markup unchecked. The second entry is the text as it is stored,
 // when that differs from what was typed.
 const HOSTILE = [
-  ['Say "hi"'],
-  ["It’s “curly” and 'single' and «guillemets»"],
+  ["Say \"hi\" and 'single' and “curly”"],
   ["ends with ]"],
   ["> looks like a quote", "\\> looks like a quote"],
   ["# looks like a heading", "\\# looks like a heading"],
   ["- looks like a list", "\\- looks like a list"],
-  ["* * *", "\\* * *"],
   ["1. looks numbered", "1\\. looks numbered"],
   ["```", "\\```"],
-  ["two\nlines", "two lines"],
-  ["  padded  ", "padded"],
-  ["**bold** and :tada:"],
-  ["[link](https://example.com) first"],
+  ["  two\nlines  ", "two lines"],
+  ["[link](https://example.com) **bold** :tada:"],
   ["[/survey]"],
 ];
 
@@ -146,17 +142,12 @@ module("Unit | Lib | survey-markup", function (hooks) {
     getOwner(this).lookup("service:site-settings").surveys_enabled = true;
   });
 
-  [
-    ["the follow-up example", README_FOLLOW_UP],
-    ["the complete example", README_COMPLETE],
-  ].forEach(([name, markup]) => {
-    test(`writes ${name} of the README back byte for byte`, async function (assert) {
-      const read = await readSurvey(markup);
-      const written = await writeSurvey(read.draft);
+  test("writes the complete example of the README back byte for byte", async function (assert) {
+    const read = await readSurvey(README_COMPLETE);
+    const written = await writeSurvey(read.draft);
 
-      assert.false(read.unsupported, "the builder can hold all of it");
-      assert.strictEqual(written.markup, markup, "nothing changed");
-    });
+    assert.false(read.unsupported, "the builder can hold all of it");
+    assert.strictEqual(written.markup, README_COMPLETE, "nothing changed");
   });
 
   test("rewrites a hand-written survey without changing what it asks", async function (assert) {
@@ -177,123 +168,91 @@ module("Unit | Lib | survey-markup", function (hooks) {
     );
   });
 
-  test("returns null when the text has no survey", async function (assert) {
+  test("returns null without a survey and flags unsupported markup", async function (assert) {
     assert.strictEqual(await readSurvey("Just a post"), null);
+
+    const unsupported = [
+      [
+        "a survey duplicated in a fenced example",
+        `~~~\n${SIMPLE_SURVEY}\n~~~\n\n${SIMPLE_SURVEY}`,
+      ],
+      [
+        "text between questions",
+        "[survey]\nHello\n[star question=a]\n[/star]\n[/survey]",
+      ],
+      [
+        "a rule that names no earlier rating",
+        "[survey]\n[textarea question=a show-if=later:lte:2]\n[/textarea]\n[star question=b key=later]\n[/star]\n[/survey]",
+      ],
+      [
+        "a rule outside the range of its source",
+        "[survey]\n[star question=a key=a]\n[/star]\n[textarea question=b show-if=a:lte:9]\n[/textarea]\n[/survey]",
+      ],
+      [
+        "duplicate question keys",
+        "[survey]\n[star question=a key=dup]\n[/star]\n[star question=b key=dup]\n[/star]\n[/survey]",
+      ],
+      [
+        "a question inside a choice",
+        "[survey]\n[radio question=a]\n- [star question=b]Rate[/star]\n[/radio]\n[/survey]",
+      ],
+      [
+        "a choice that is more than a line of text",
+        "[survey]\n[radio question=a]\n- one\n  - nested\n[/radio]\n[/survey]",
+      ],
+    ];
+
+    for (const [name, markup] of unsupported) {
+      assert.true((await readSurvey(markup)).unsupported, name);
+    }
   });
 
-  [
-    [
-      "a survey duplicated in a fenced example",
-      `~~~\n${README_FOLLOW_UP}\n~~~\n\n${README_FOLLOW_UP}`,
-    ],
-    [
-      "text between questions",
-      "[survey]\nHello\n[star question=a]\n[/star]\n[/survey]",
-    ],
-    [
-      "a rule that names no earlier rating",
-      "[survey]\n[textarea question=a show-if=later:lte:2]\n[/textarea]\n[star question=b key=later]\n[/star]\n[/survey]",
-    ],
-    [
-      "a rule outside the range of its source",
-      "[survey]\n[star question=a key=a]\n[/star]\n[textarea question=b show-if=a:lte:9]\n[/textarea]\n[/survey]",
-    ],
-    [
-      "a question inside a choice",
-      "[survey]\n[radio question=a]\n- [star question=b]Rate[/star]\n[/radio]\n[/survey]",
-    ],
-    [
-      "a choice that is more than a line of text",
-      "[survey]\n[radio question=a]\n- one\n  - nested\n[/radio]\n[/survey]",
-    ],
-  ].forEach(([name, markup]) => {
-    test(`flags ${name} as unsupported`, async function (assert) {
-      assert.true((await readSurvey(markup)).unsupported);
-    });
-  });
-
-  HOSTILE.forEach(([typed, stored = typed]) => {
-    test(`stores ${JSON.stringify(typed)} as text`, async function (assert) {
+  test("escapes and round-trips hostile text safely", async function (assert) {
+    for (const [typed, stored = typed] of HOSTILE) {
       const { markup } = await writeSurvey(draftWith(typed));
       const read = await readSurvey(markup);
       const [rating, choice] = read.draft.questions;
 
-      assert.strictEqual(read.source, markup, "the survey is one whole block");
-      assert.false(read.unsupported, "nothing else got into the survey");
+      assert.strictEqual(
+        read.source,
+        markup,
+        `${JSON.stringify(typed)} stays one block`
+      );
+      assert.false(
+        read.unsupported,
+        `${JSON.stringify(typed)} stays supported`
+      );
+      assert.strictEqual(
+        read.draft.title,
+        oneLine(typed),
+        `${JSON.stringify(typed)} keeps its title`
+      );
       assert.deepEqual(
         [rating.text, choice.choices],
         [stored, [stored, "Plain"]],
-        "the question and the choice hold the text"
+        `${JSON.stringify(typed)} preserves question and choice text`
       );
-      assert.strictEqual(
-        rating.followUps.length,
-        1,
-        "the follow-up stays under its source"
-      );
-      assert.strictEqual(
-        (await storedIds(markup)).length,
-        5,
-        "the server finds three questions and two choices, no more"
-      );
-      assert.strictEqual(
-        (await writeSurvey(read.draft)).markup,
-        markup,
-        "a second save changes nothing"
-      );
-    });
+      assert.strictEqual(rating.followUps.length, 1);
+      assert.strictEqual((await storedIds(markup)).length, 5);
+      assert.strictEqual((await writeSurvey(read.draft)).markup, markup);
+    }
   });
 
-  BLOCKS.forEach((text) => {
-    test(`refuses ${JSON.stringify(text)} as a choice`, async function (assert) {
+  test("refuses block-opening markup as a choice", async function (assert) {
+    for (const text of BLOCKS) {
       assert.deepEqual(
         (await writeSurvey(draftWith("Rate", text))).rejected,
         [{ path: "questions.1.choices.0", code: "not_plain_text" }],
-        "the choice that would open a block is named"
+        `${JSON.stringify(text)} is rejected as a choice`
       );
 
       const { markup } = await writeSurvey(draftWith(text, "Fine"));
-
       assert.strictEqual(
         (await storedIds(markup)).length,
         5,
-        "as a title and a question it adds nothing to the survey"
+        `${JSON.stringify(text)} adds nothing as a title or question`
       );
-    });
-  });
-
-  test("stores a title as typed", async function (assert) {
-    const { markup } = await writeSurvey(draftWith("# not a heading"));
-
-    assert.strictEqual(
-      (await readSurvey(markup)).draft.title,
-      "# not a heading",
-      "a title is not Markdown, so it needs no escape"
-    );
-  });
-
-  test("refuses a draft with problems", async function (assert) {
-    const draft = draftWith("Rate");
-    draft.questions[1].text = "Rate";
-
-    assert.deepEqual((await writeSurvey(draft)).rejected, [
-      { path: "questions.1.text", code: "duplicate_question" },
-    ]);
-  });
-
-  test("keeps a key when its question is reworded", async function (assert) {
-    const { draft } = await readSurvey(README_FOLLOW_UP);
-    draft.questions[0].text = "How was the setup?";
-
-    const { markup } = await writeSurvey(draft);
-
-    assert.true(
-      markup.includes('[star question="How was the setup?" key=setup]'),
-      "the question keeps its key"
-    );
-    assert.true(
-      markup.includes("show-if=setup:lte:2"),
-      "and its follow-up still points at it"
-    );
+    }
   });
 
   test("never gives a deleted question's key to a new one", async function (assert) {

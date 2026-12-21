@@ -49,11 +49,19 @@
   }
 
   &__delete {
-    margin-inline-end: auto;
+    margin-inline-start: auto;
+  }
+
+  &__answered-notice {
+    margin: 0;
+    color: var(--primary-medium);
   }
 
   &__form {
     --survey-layout: compact;
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
 
     > .form-kit {
       min-width: 0;
@@ -62,9 +70,6 @@
     > .form-kit[hidden] {
       display: none;
     }
-    display: grid;
-    gap: var(--space-6);
-    align-items: start;
 
     @container survey-builder (min-width: 46rem) {
       --survey-layout: split;

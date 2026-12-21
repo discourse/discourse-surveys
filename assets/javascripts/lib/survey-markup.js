@@ -1,5 +1,11 @@
 import { buildBBCodeAttrs, parseAsync } from "discourse/lib/text";
-import { QUESTION_TYPES, SHOW_IF } from "./discourse-markdown/survey";
+import {
+  DATA_PREFIX,
+  DEFAULT_SURVEY_NAME,
+  QUESTION_TYPES,
+  SHOW_IF,
+  SURVEY_WRAPPER_TOKEN,
+} from "./discourse-markdown/survey";
 import {
   emptyDraft,
   flatten,
@@ -20,9 +26,6 @@ import {
  *   cannot identify a unique block to replace.
  */
 
-const DATA_PREFIX = "data-survey-";
-const WRAPPER = "div_survey_wrap";
-const DEFAULT_NAME = "survey";
 const INTEGER = /^-?\d+$/;
 const RULE = new RegExp(
   `^([^:]+):(${Object.keys(SHOW_IF).join("|")}):(-?\\d{1,10})$`
@@ -58,7 +61,7 @@ const BLOCK_START =
 export async function readSurvey(text) {
   const tokens = await parseAsync(text);
   const start = tokens.findIndex(
-    (token) => token.type === WRAPPER && token.nesting === 1
+    (token) => token.type === SURVEY_WRAPPER_TOKEN && token.nesting === 1
   );
 
   if (start === -1) {
@@ -77,12 +80,14 @@ export async function readSurvey(text) {
     const [, type, edge] = token.type.match(/^(.*)_(open|close)$/) ?? [];
 
     if (QUESTION_TYPES[type] && edge === "open") {
+      const attrs = attributesOf(token);
       unsupported ||= !!open;
-      open = questionFrom(type, attributesOf(token));
+      open = questionFrom(type, attrs);
       if (open.key) {
+        unsupported ||= draft.readKeys.includes(open.key);
         draft.readKeys.push(open.key);
       }
-      unsupported ||= !place(open, attributesOf(token), draft, sources);
+      unsupported ||= !place(open, attrs, draft, sources);
     } else if (QUESTION_TYPES[type]) {
       open = null;
       items = 0;
@@ -110,7 +115,7 @@ export async function readSurvey(text) {
 
   const { title = "", name, ...extras } = attributesOf(tokens[start + 1]);
   draft.title = title;
-  draft.extras = name === DEFAULT_NAME ? extras : { name, ...extras };
+  draft.extras = name === DEFAULT_SURVEY_NAME ? extras : { name, ...extras };
 
   // The editor replaces the first literal match, which could be a fenced example.
   const { source } = tokens[start].meta;
@@ -145,7 +150,7 @@ export async function writeSurvey(draft) {
       ? firstDifference(facts(ready), facts(back.draft))
       : "title";
 
-  if (path || back.unsupported) {
+  if (path || back?.unsupported) {
     return { rejected: [{ path: path ?? "title", code: "not_plain_text" }] };
   }
 
@@ -173,7 +178,7 @@ function questionFrom(type, attributes) {
     min: editable && INTEGER.test(min) ? Number(min) : null,
     max: editable && INTEGER.test(max) ? Number(max) : null,
     key,
-    origin: { key, text },
+    origin: { key, text, digest: attributes["field-id"] ?? null },
     followUps: [],
     extras: Object.fromEntries(
       Object.entries(attributes).filter(([name]) => !modelled.includes(name))
@@ -280,21 +285,20 @@ function render(draft) {
 function tag(name, attributes) {
   // The attribute builder drops falsy values, and 0 is a valid minimum.
   const strings = Object.fromEntries(
-    Object.entries(withoutBlanks(attributes)).map(([key, value]) => [
-      key,
-      String(value),
-    ])
+    Object.entries(attributes)
+      .filter(
+        ([, value]) => value !== null && value !== undefined && value !== ""
+      )
+      .map(([key, value]) => [key, String(value)])
   );
   const built = buildBBCodeAttrs(strings);
 
   return built ? `[${name} ${built}]` : `[${name}]`;
 }
 
-function withoutBlanks(object) {
-  return Object.fromEntries(
-    Object.entries(object).filter(
-      ([, value]) => value !== null && value !== undefined && value !== ""
-    )
+function stableExtras(extras) {
+  return JSON.stringify(
+    Object.entries(extras).sort(([a], [b]) => a.localeCompare(b))
   );
 }
 
@@ -303,7 +307,7 @@ function withoutBlanks(object) {
 function facts(draft) {
   const list = [
     ["title", draft.title],
-    ["title", JSON.stringify(draft.extras)],
+    ["title", stableExtras(draft.extras)],
   ];
 
   flatten(draft).forEach(({ question, path, when, rulePath }) => {
@@ -316,7 +320,7 @@ function facts(draft) {
     list.push(
       [`${path}.type`, `${path}:${question.type}`],
       [`${path}.text`, question.text],
-      [`${path}.text`, `${question.key}:${JSON.stringify(question.extras)}`],
+      [`${path}.text`, `${question.key}:${stableExtras(question.extras)}`],
       [`${path}.required`, question.required]
     );
 

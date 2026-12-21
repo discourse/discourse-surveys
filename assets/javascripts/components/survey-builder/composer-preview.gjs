@@ -1,4 +1,5 @@
 import DAsyncContent from "discourse/ui-kit/d-async-content";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
@@ -12,7 +13,7 @@ async function summarize(source) {
   return {
     title: read?.draft.title,
     count: questions.length,
-    unsupported: read?.unsupported,
+    unsupported: !read || read.unsupported,
     questions: questions.map(({ question, parent, when }) => ({
       icon: QUESTION_TYPES[question.type].icon,
       text: question.text,
@@ -50,24 +51,28 @@ const SurveyComposerPreview = <template>
           </span>
         </div>
 
-        <ul class="survey-composer-preview__questions">
-          {{#each survey.questions as |question|}}
-            <li
-              class="survey-composer-preview__question
-                {{if question.askedWhen '--follow-up'}}"
-            >
-              {{dIcon question.icon}}
-              <span class="survey-composer-preview__text">
-                {{question.text}}
-              </span>
-              {{#if question.askedWhen}}
-                <span class="survey-composer-preview__rule">
-                  {{question.askedWhen}}
+        {{#if survey.questions.length}}
+          <ul class="survey-composer-preview__questions">
+            {{#each survey.questions as |question|}}
+              <li
+                class={{dConcatClass
+                  "survey-composer-preview__question"
+                  (if question.askedWhen "--follow-up")
+                }}
+              >
+                {{dIcon question.icon}}
+                <span class="survey-composer-preview__text">
+                  {{question.text}}
                 </span>
-              {{/if}}
-            </li>
-          {{/each}}
-        </ul>
+                {{#if question.askedWhen}}
+                  <span class="survey-composer-preview__rule">
+                    {{question.askedWhen}}
+                  </span>
+                {{/if}}
+              </li>
+            {{/each}}
+          </ul>
+        {{/if}}
 
         {{#if survey.unsupported}}
           <p class="survey-composer-preview__notice">

@@ -1,5 +1,8 @@
 import { escapeExpression } from "discourse/lib/utilities";
-import { QUESTION_TYPES } from "./discourse-markdown/survey";
+import {
+  DEFAULT_SURVEY_NAME,
+  QUESTION_TYPES,
+} from "./discourse-markdown/survey";
 
 /**
  * @typedef {keyof typeof QUESTION_TYPES} QuestionType
@@ -19,7 +22,7 @@ import { QUESTION_TYPES } from "./discourse-markdown/survey";
  * @property {number|null} max
  * @property {string|null} key Null until the first write. A key that was read
  *   from markup never changes, which is what keeps the answers.
- * @property {{ key: string|null, text: string }|null} origin What was read
+ * @property {{ key: string|null, text: string, digest: string|null }|null} origin What was read
  *   from markup. Null for a question created in the builder.
  * @property {FollowUp[]} followUps Used when the type has a `scale`.
  * @property {Object<string, string>} extras Attributes the builder does not
@@ -43,7 +46,7 @@ import { QUESTION_TYPES } from "./discourse-markdown/survey";
 const KEY_LENGTH = 32;
 
 /** The name of the survey `toPreviewSurvey` returns. */
-export const PREVIEW_NAME = "survey";
+export const PREVIEW_NAME = DEFAULT_SURVEY_NAME;
 
 /** @returns {SurveyDraft} */
 export function emptyDraft() {

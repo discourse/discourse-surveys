@@ -28,6 +28,7 @@ const PROBLEM_TITLES = {
   text: "question",
   type: "answer_type",
   min: "minimum",
+  required: "required",
   value: "rule.value",
 };
 
@@ -37,7 +38,7 @@ function problemTitle(path) {
   return choice
     ? i18n("discourse_surveys.builder.choice", { number: Number(choice) + 1 })
     : i18n(
-        `discourse_surveys.builder.${PROBLEM_TITLES[path.split(".").at(-1)]}`
+        `discourse_surveys.builder.${PROBLEM_TITLES[path.split(".").at(-1)] ?? "survey_title"}`
       );
 }
 
@@ -51,6 +52,7 @@ export default class SurveyBuilderEditor extends Component {
   @tracked previewing = false;
 
   #formApi;
+  #verified;
 
   get answeredSurvey() {
     const model = this.composer.model;
@@ -59,12 +61,12 @@ export default class SurveyBuilderEditor extends Component {
   }
 
   get hasQuestions() {
-    return this.#formApi.get("questions").length > 0;
+    return (this.#formApi?.get("questions") ?? []).length > 0;
   }
 
   get previewPost() {
-    const title = this.#formApi.get("title");
-    const questions = this.#formApi.get("questions");
+    const title = this.#formApi?.get("title") ?? "";
+    const questions = this.#formApi?.get("questions") ?? [];
     return {
       id: "survey-builder",
       surveys: [toPreviewSurvey({ title, questions })],
@@ -105,7 +107,8 @@ export default class SurveyBuilderEditor extends Component {
     // Some problems sit on a path without a field, which the form never clears.
     this.#formApi.removeErrors();
 
-    const { rejected = [] } = await writeSurvey(draft);
+    const { markup, rejected = [] } = await writeSurvey(draft);
+    this.#verified = markup ? { draft, markup } : null;
 
     if (rejected.length) {
       this.previewing = false;
@@ -136,7 +139,14 @@ export default class SurveyBuilderEditor extends Component {
 
   @action
   async save(draft) {
-    const { markup } = await writeSurvey(draft);
+    const markup =
+      this.#verified?.draft === draft
+        ? this.#verified.markup
+        : (await writeSurvey(draft)).markup;
+    this.#verified = null;
+    if (!markup) {
+      return;
+    }
 
     this.args.model.onSave(markup);
     this.args.onSaved?.();
@@ -155,8 +165,8 @@ export default class SurveyBuilderEditor extends Component {
 const Body = <template>
   <div class="survey-builder__form" {{dOnResize @editor.resize}}>
     <Form
-      id={{@formId}}
       hidden={{@editor.previewing}}
+      id={{@formId}}
       @data={{@model.draft}}
       @onRegisterApi={{@editor.registerApi}}
       @onSubmit={{@editor.save}}
@@ -165,7 +175,9 @@ const Body = <template>
     >
       <div class="survey-builder__editor">
         {{#if @editor.answeredSurvey}}
-          <p>{{i18n "discourse_surveys.builder.answered_notice"}}</p>
+          <p class="survey-builder__answered-notice">
+            {{i18n "discourse_surveys.builder.answered_notice"}}
+          </p>
         {{/if}}
         <form.Field
           @format="full"
@@ -252,14 +264,16 @@ const Body = <template>
 </template>;
 
 const Actions = <template>
-  {{#unless @model.isNew}}
-    <DButton
-      class="btn-transparent --danger survey-builder__delete"
-      @action={{@editor.deleteSurvey}}
-      @icon="trash-can"
-      @title="discourse_surveys.builder.delete_survey"
-    />
-  {{/unless}}
+  <DButton
+    class="btn-primary survey-builder__save"
+    form={{@formId}}
+    @label={{if
+      @model.isNew
+      "discourse_surveys.builder.insert"
+      "discourse_surveys.builder.update"
+    }}
+    @type="submit"
+  />
   {{#if @editor.compact}}
     <DButton
       class="btn-default survey-builder__toggle-preview"
@@ -273,14 +287,13 @@ const Actions = <template>
       }}
     />
   {{/if}}
-  <DButton
-    class="btn-primary survey-builder__save"
-    form={{@formId}}
-    @label={{if
-      @model.isNew
-      "discourse_surveys.builder.insert"
-      "discourse_surveys.builder.update"
-    }}
-    @type="submit"
-  />
+  {{yield}}
+  {{#unless @model.isNew}}
+    <DButton
+      class="btn-transparent --danger survey-builder__delete"
+      @action={{@editor.deleteSurvey}}
+      @icon="trash-can"
+      @title="discourse_surveys.builder.delete_survey"
+    />
+  {{/unless}}
 </template>;

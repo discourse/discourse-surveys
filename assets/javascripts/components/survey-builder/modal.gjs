@@ -59,8 +59,9 @@ const SurveyBuilderModal = <template>
       </:body>
 
       <:footer>
-        <Actions />
-        <DModalCancel @close={{@closeModal}} />
+        <Actions>
+          <DModalCancel @close={{@closeModal}} />
+        </Actions>
       </:footer>
     </DModal>
   </SurveyBuilderEditor>
