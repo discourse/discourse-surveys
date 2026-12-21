@@ -1,10 +1,9 @@
 import Component from "@glimmer/component";
-import { uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
-import SurveyBuilderEditor, { SurveyBuilderSave } from "./editor";
+import SurveyBuilderEditor from "./editor";
 import { focusField } from "./question";
 
 export default class InlineSurveyBuilder extends Component {
@@ -35,17 +34,17 @@ export default class InlineSurveyBuilder extends Component {
       ...attributes
       {{didInsert this.setup}}
     >
-      {{#let (uniqueId) @options.model as |formId model|}}
-        <SurveyBuilderEditor id={{formId}} @model={{model}} />
+      <SurveyBuilderEditor @model={{@options.model}} as |Body Actions|>
+        <Body />
         <div class="survey-builder__actions">
-          <SurveyBuilderSave @formId={{formId}} @isNew={{model.isNew}} />
+          <Actions />
           <DButton
             class="btn-flat survey-builder__cancel"
             @action={{@options.cancel}}
             @label="cancel"
           />
         </div>
-      {{/let}}
+      </SurveyBuilderEditor>
     </div>
   </template>
 }

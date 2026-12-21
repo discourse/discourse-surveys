@@ -16,6 +16,7 @@ RSpec.describe "Build survey" do
   it "lets an author build a survey with a follow-up, then reword it without losing answers" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     composer.fill_title("How was your setup experience?")
 
     builder.open_from_composer
@@ -34,6 +35,7 @@ RSpec.describe "Build survey" do
       .fill_question("questions.1", "Which device do you use?")
       .fill_choices("questions.1", "Desktop", "Phone")
 
+    builder.toggle_preview
     builder.preview.field("How easy was setup?").select_star_rating(2)
     expect(builder.preview).to have_question("What got in the way?")
 
@@ -70,6 +72,10 @@ RSpec.describe "Build survey" do
     topic_page.click_post_action_button(Topic.last.first_post, :edit)
     builder.open_from_block
     expect(builder).to be_inline
+    expect(builder).to have_no_edit_toolbar
+    expect(builder).to have_locked_question("questions.0")
+    expect(builder).to have_locked_question("questions.0.followUps.0.question")
+    expect(builder).to have_locked_question("questions.1")
     builder.fill_question("questions.0", "How easy was the setup?").save
 
     expect(builder).to have_block_question("How easy was the setup?")
@@ -83,9 +89,39 @@ RSpec.describe "Build survey" do
     )
   end
 
+  it "keeps a number preview separate from the form and preserves the draft" do
+    sign_in(admin)
+    visit("/new-topic")
+    expect(composer).to have_rich_editor
+    builder.open_from_composer
+    expect(builder).to have_disabled_preview
+
+    builder.add_question("number").fill_question("questions.0", "How many licenses?")
+    builder.fill_maximum("questions.0", "10000").toggle_preview
+    field = builder.preview.field("How many licenses?")
+    field.enter_number(120)
+    field.component.find("input").send_keys(:enter)
+
+    expect(builder).to be_inline
+    builder.toggle_preview.save
+    expect(builder).to have_block_question("How many licenses?")
+  end
+
+  it "inserts the survey after the quote containing the cursor" do
+    sign_in(admin)
+    visit("/new-topic")
+    composer.rich_editor.send_keys("> A quoted introduction")
+    builder.open_from_composer
+    builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
+    expect(builder).to have_block_after_quote
+    builder.open_from_block
+    expect(builder).to be_inline
+  end
+
   it "lets an author cancel a new survey without changing the surrounding text" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     introduction = "Tell us about your experience with the new setup."
     composer.rich_editor.send_keys(introduction)
 
@@ -100,6 +136,7 @@ RSpec.describe "Build survey" do
   it "undoes an insertion in one step and keeps the introduction" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     introduction = "Tell us about your experience with the new setup."
     composer.rich_editor.send_keys(introduction, :enter)
     builder.open_from_composer
@@ -115,6 +152,7 @@ RSpec.describe "Build survey" do
   it "lets an author reopen the same survey from the toolbar and discard or save edits" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     builder.open_from_composer
     builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
 

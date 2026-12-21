@@ -35,7 +35,7 @@ After installation, enable the plugin in your admin settings:
 2. Select an answer type under **Add a question**, then write the question. Select **Required** to make the question optional.
    For choice questions, press Enter to move to the next choice. Drag a choice by its handle or select the handle to move it.
 3. To ask a follow-up question, select **Add follow-up question** on a star rating or number scale question. Choose when to ask it, for example when the answer is at most 2.
-4. Answer the survey in the preview to check when each follow-up appears. The preview saves nothing.
+4. Try the survey to check when each follow-up appears. In a narrow composer, select **Preview** to try it and **Edit** to return to your questions. When there’s room, the preview appears beside the questions. Preview answers are never saved.
 5. Select **Insert survey**.
 
 In the rich editor, the builder opens inside your post. Select **Insert survey** to turn the form into one survey block, or **Cancel** to leave the post unchanged. Finish or cancel the survey before posting. In the Markdown editor, the builder opens in a dialog and inserts markup.
@@ -44,7 +44,7 @@ In the rich editor, the builder opens inside your post. Select **Insert survey**
 
 Edit the post that holds the survey. In the rich editor, select the survey block, then select **Edit survey**. In the Markdown editor, open **Survey** again. Change the survey, select **Update survey**, then save the post.
 
-Rewording a question keeps its answers, because the builder gives every question a key and never changes it. After a response, keep the existing questions, answer types, choices and choice order.
+Rewording a question keeps its answers, because the builder gives every question a key and never changes it. Once someone has responded, the editor protects existing questions from deletion and locks their answer types, choices and choice order. You can still add questions or change the wording.
 
 The builder does not open a survey that holds content it would lose, such as text between questions. Edit that survey as markup.
 

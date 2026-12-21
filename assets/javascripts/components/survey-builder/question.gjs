@@ -48,6 +48,21 @@ export default class SurveyBuilderQuestion extends Component {
     return QUESTION_TYPES[this.args.question.type];
   }
 
+  get locked() {
+    const {
+      answeredSurvey,
+      question: { origin },
+    } = this.args;
+    return Boolean(
+      origin &&
+      answeredSurvey?.fields.some((field) =>
+        field.question_key
+          ? field.question_key === origin.key
+          : field.question === origin.text
+      )
+    );
+  }
+
   get followUpsPath() {
     return `${this.args.path}.followUps`;
   }
@@ -226,6 +241,7 @@ export default class SurveyBuilderQuestion extends Component {
           <DButton
             class="btn-default btn-small --danger survey-builder-question__remove"
             @action={{this.remove}}
+            @disabled={{this.locked}}
             @icon="trash-can"
             @title="discourse_surveys.builder.remove_question"
           />
@@ -242,6 +258,7 @@ export default class SurveyBuilderQuestion extends Component {
 
       <@fields.Field
         class="survey-builder-question__type"
+        @disabled={{this.locked}}
         @name="type"
         @onSet={{this.setType}}
         @showOptional={{false}}
@@ -271,34 +288,47 @@ export default class SurveyBuilderQuestion extends Component {
       </@fields.Field>
 
       {{#if this.type.choices}}
-        <ChoiceList
-          @choices={{@question.choices}}
-          @form={{@form}}
-          @labelFor={{choiceLabel}}
-          @minimum={{1}}
-          @newChoice={{newChoice}}
-          @onChange={{this.changeChoices}}
-          @title={{i18n "discourse_surveys.builder.choices"}}
-          as |choice index label|
-        >
-          <@form.Object @name={{concat this.choicesPath "." index}} as |option|>
-            <option.Field
-              class="survey-builder-question__choice"
-              @format="full"
-              @showTitle={{false}}
-              @title={{label}}
-              @type="input"
-              as |field|
+        {{#if this.locked}}
+          <@form.Fieldset @title={{i18n "discourse_surveys.builder.choices"}}>
+            <ol>
+              {{#each @question.choices as |choice|}}
+                <li>{{choice}}</li>
+              {{/each}}
+            </ol>
+          </@form.Fieldset>
+        {{else}}
+          <ChoiceList
+            @choices={{@question.choices}}
+            @form={{@form}}
+            @labelFor={{choiceLabel}}
+            @minimum={{1}}
+            @newChoice={{newChoice}}
+            @onChange={{this.changeChoices}}
+            @title={{i18n "discourse_surveys.builder.choices"}}
+            as |choice index label|
+          >
+            <@form.Object
+              @name={{concat this.choicesPath "." index}}
+              as |option|
             >
-              <field.Control
-                aria-label={{label}}
-                placeholder={{label}}
-                {{on "keydown" (fn this.nextChoiceOnEnter index)}}
-                {{on "paste" (fn this.pasteChoices index)}}
-              />
-            </option.Field>
-          </@form.Object>
-        </ChoiceList>
+              <option.Field
+                class="survey-builder-question__choice"
+                @format="full"
+                @showTitle={{false}}
+                @title={{label}}
+                @type="input"
+                as |field|
+              >
+                <field.Control
+                  aria-label={{label}}
+                  placeholder={{label}}
+                  {{on "keydown" (fn this.nextChoiceOnEnter index)}}
+                  {{on "paste" (fn this.pasteChoices index)}}
+                />
+              </option.Field>
+            </@form.Object>
+          </ChoiceList>
+        {{/if}}
       {{/if}}
 
       {{#if this.type.scale.editable}}
@@ -334,6 +364,7 @@ export default class SurveyBuilderQuestion extends Component {
           <followUp.Object @name="when" as |ruleFields rule|>
             <followUp.Object @name="question" as |child childQuestion|>
               <SurveyBuilderQuestion
+                @answeredSurvey={{@answeredSurvey}}
                 @fields={{child}}
                 @form={{@form}}
                 @index={{index}}

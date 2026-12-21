@@ -14,6 +14,7 @@ en:
         insert: "Insert survey"
         update: "Update survey"
         unsupported: "The builder can't edit this survey. It has content the builder would lose, such as text between questions or a show-if rule without a matching question, or it sits inside a quote or a list. Edit its markup instead."
+        answered_notice: "This survey has responses. You can add or reword questions, but you can’t remove existing questions or change their answer types or choices."
         survey_title: "Title"
         questions: "Questions"
         question: "Question"

@@ -113,7 +113,12 @@ after_initialize do
     :surveys,
     respect_plugin_enabled: true,
     include_condition: -> { scope.can_see_post?(object) && preloaded_surveys.present? },
-  ) { preloaded_surveys.map { |s| SurveySerializer.new(s, root: false, scope: self.scope) } }
+  ) do
+    editing = include_raw? && can_edit
+    preloaded_surveys.map do |survey|
+      SurveySerializer.new(survey, root: false, scope: scope, editing: editing)
+    end
+  end
 
   add_to_serializer(:current_user, :can_create_survey) { DiscourseSurveys.can_create?(object) }
 

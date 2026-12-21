@@ -77,6 +77,33 @@ module PageObjects
         form.field("#{path}.type").has_value?(type)
       end
 
+      def toggle_preview
+        find("#{BUILDER_SELECTOR} .survey-builder__toggle-preview").click
+        self
+      end
+
+      def has_disabled_preview?
+        has_css?("#{BUILDER_SELECTOR} .survey-builder__toggle-preview:disabled")
+      end
+
+      def has_locked_question?(path)
+        question(path).has_css?(".survey-builder-question__type select:disabled") &&
+          question(path).has_css?(".survey-builder-question__remove:disabled")
+      end
+
+      def has_no_edit_toolbar?
+        has_no_css?(".composer-preview-toolbar__survey-edit")
+      end
+
+      def has_block_after_quote?
+        has_css?(".ProseMirror blockquote ~ #{BLOCK_SELECTOR}")
+      end
+
+      def fill_maximum(path, value)
+        form.field("#{path}.max").fill_in(value)
+        self
+      end
+
       def preview
         PageObjects::Components::Survey.new("#{BUILDER_SELECTOR} .survey-builder__preview .survey")
       end

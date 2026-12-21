@@ -28,7 +28,7 @@
   &__actions {
     position: sticky;
     bottom: 0;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -39,11 +39,21 @@
   }
 
   &__form {
+    --survey-layout: compact;
+
+    > .form-kit {
+      min-width: 0;
+    }
+
+    > .form-kit[hidden] {
+      display: none;
+    }
     display: grid;
     gap: var(--space-6);
     align-items: start;
 
     @container survey-builder (min-width: 46rem) {
+      --survey-layout: split;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }

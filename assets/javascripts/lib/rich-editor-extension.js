@@ -32,6 +32,10 @@ async function editSurvey(view, context, target) {
     return;
   }
 
+  // The preview toolbar stays open while one of its buttons has focus.
+  if (target) {
+    view.focus();
+  }
   view.dispatch(
     view.state.tr.setMeta(BUILDER, {
       pos: survey?.pos,
@@ -64,7 +68,20 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
           previewSourceNode(state.schema, markup)
         );
         pmHistory.closeHistory(tr);
-        tr.setSelection(active.selection).replaceSelectionWith(node);
+        const { selection } = active;
+        if (model.isNew && selection.$from.depth !== 1) {
+          // Keep the entire quote or list intact and insert beside it.
+          const pos = blockBoundary(selection);
+          tr.insert(pos, node);
+          tr.setSelection(pmState.NodeSelection.create(tr.doc, pos));
+        } else {
+          const target = model.isNew
+            ? pmState.Selection.near(selection.$from)
+            : selection;
+          tr.setSelection(target).replaceSelectionWith(node);
+        }
+      } else {
+        tr.setSelection(active.originalSelection);
       }
       view.dispatch(tr.scrollIntoView());
       view.focus();
@@ -79,14 +96,17 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
     return { dom, destroy: () => context.removeGlimmerNodeView(component) };
   }
 
+  function blockBoundary({ $from }) {
+    return $from.depth ? $from.after(1) : $from.pos;
+  }
+
   function open(tr, { pos, draft }) {
     const isNew = pos === undefined;
     const model = { draft, isNew };
     const selection = isNew
-      ? pmState.Selection.near(tr.selection.$from)
+      ? tr.selection
       : pmState.NodeSelection.create(tr.doc, pos);
-    const { $from } = selection;
-    const anchor = isNew && $from.depth ? $from.after(1) : selection.from;
+    const anchor = isNew ? blockBoundary(selection) : pos;
     let mounted;
     const decorations = [
       Decoration.widget(
@@ -115,6 +135,7 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
     return {
       model,
       selection,
+      originalSelection: tr.selection,
       decorations: DecorationSet.create(tr.doc, decorations),
     };
   }
@@ -139,13 +160,38 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
           const decorations = active.decorations.map(tr.mapping, tr.doc);
           return decorations === DecorationSet.empty
             ? null
-            : { ...active, selection, decorations };
+            : {
+                ...active,
+                selection,
+                originalSelection: active.originalSelection.map(
+                  tr.doc,
+                  tr.mapping
+                ),
+                decorations,
+              };
         }
         if (!request) {
           return null;
         }
         return open(tr, request);
       },
+    },
+    appendTransaction(_transactions, previous, state) {
+      const active = plugin.getState(state);
+      if (!active || active.model.isNew || plugin.getState(previous)) {
+        return;
+      }
+
+      // A selected preview owns the composer toolbar, even when hidden.
+      const { $from, $to } = active.selection;
+      const cursor =
+        pmState.Selection.findFrom($to, 1, true) ||
+        pmState.Selection.findFrom($from, -1, true) ||
+        pmState.Selection.fromJSON(state.doc, {
+          type: "gapcursor",
+          pos: $to.pos,
+        });
+      return state.tr.setSelection(cursor);
     },
     props: {
       editable: (state) => !plugin.getState(state),

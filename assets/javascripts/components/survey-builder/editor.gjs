@@ -1,9 +1,13 @@
 import Component from "@glimmer/component";
-import { concat, fn } from "@ember/helper";
+import { tracked } from "@glimmer/tracking";
+import { concat, fn, uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import Form from "discourse/components/form";
+import { not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
 import {
@@ -39,13 +43,48 @@ function problemTitle(path) {
 
 const iconFor = (type) => QUESTION_TYPES[type].icon;
 
-const previewPost = (draft) => ({
-  id: "survey-builder",
-  surveys: [toPreviewSurvey(draft)],
-});
-
 export default class SurveyBuilderEditor extends Component {
+  @service composer;
+
+  @tracked compact = false;
+  @tracked previewing = false;
+
   #formApi;
+
+  get answeredSurvey() {
+    const model = this.composer.model;
+    const survey = model?.editingPost && model.post?.surveys?.[0];
+    return survey?.has_responses ? survey : null;
+  }
+
+  get hasQuestions() {
+    return this.#formApi.get("questions").length > 0;
+  }
+
+  get previewPost() {
+    const title = this.#formApi.get("title");
+    const questions = this.#formApi.get("questions");
+    return {
+      id: "survey-builder",
+      surveys: [toPreviewSurvey({ title, questions })],
+    };
+  }
+
+  @action
+  resize([entry]) {
+    this.compact =
+      getComputedStyle(entry.target)
+        .getPropertyValue("--survey-layout")
+        .trim() === "compact";
+    if (!this.compact) {
+      this.previewing = false;
+    }
+  }
+
+  @action
+  togglePreview() {
+    this.previewing = !this.previewing;
+  }
 
   @action
   async addQuestion(type) {
@@ -67,6 +106,10 @@ export default class SurveyBuilderEditor extends Component {
 
     const { rejected = [] } = await writeSurvey(draft);
 
+    if (rejected.length) {
+      this.previewing = false;
+    }
+
     rejected.forEach(({ path, code }) =>
       addError(path, {
         title: problemTitle(path),
@@ -84,16 +127,30 @@ export default class SurveyBuilderEditor extends Component {
   }
 
   <template>
+    {{#let (uniqueId) as |formId|}}
+      {{yield
+        (component Body editor=this formId=formId model=@model)
+        (component Actions editor=this formId=formId model=@model)
+      }}
+    {{/let}}
+  </template>
+}
+
+const Body = <template>
+  <div class="survey-builder__form" {{dOnResize @editor.resize}}>
     <Form
-      class="survey-builder__form"
-      ...attributes
+      id={{@formId}}
+      hidden={{@editor.previewing}}
       @data={{@model.draft}}
-      @onRegisterApi={{this.registerApi}}
-      @onSubmit={{this.save}}
-      @validate={{this.validate}}
+      @onRegisterApi={{@editor.registerApi}}
+      @onSubmit={{@editor.save}}
+      @validate={{@editor.validate}}
       as |form draft|
     >
       <div class="survey-builder__editor">
+        {{#if @editor.answeredSurvey}}
+          <p>{{i18n "discourse_surveys.builder.answered_notice"}}</p>
+        {{/if}}
         <form.Field
           @format="full"
           @name="title"
@@ -110,6 +167,7 @@ export default class SurveyBuilderEditor extends Component {
           as |fields index question|
         >
           <SurveyBuilderQuestion
+            @answeredSurvey={{@editor.answeredSurvey}}
             @fields={{fields}}
             @form={{form}}
             @index={{index}}
@@ -136,7 +194,7 @@ export default class SurveyBuilderEditor extends Component {
             <DButton
               class="btn-default btn-small survey-builder__add-type"
               data-question-type={{type}}
-              @action={{fn this.addQuestion type}}
+              @action={{fn @editor.addQuestion type}}
               @icon={{iconFor type}}
               @label={{concat "discourse_surveys.builder.types." type}}
             />
@@ -144,6 +202,8 @@ export default class SurveyBuilderEditor extends Component {
         </div>
       </div>
 
+    </Form>
+    {{#if (or (not @editor.compact) @editor.previewing)}}
       <div class="survey-builder__preview">
         <div class="survey-builder__preview-header">
           {{dIcon "far-eye"}}
@@ -155,11 +215,11 @@ export default class SurveyBuilderEditor extends Component {
           </span>
         </div>
 
-        {{#if draft.questions.length}}
+        {{#if @editor.hasQuestions}}
           <div class="cooked">
             <div class="survey">
               <Survey
-                @post={{previewPost draft}}
+                @post={{@editor.previewPost}}
                 @preview={{true}}
                 @surveyName={{PREVIEW_NAME}}
               />
@@ -171,16 +231,29 @@ export default class SurveyBuilderEditor extends Component {
           </p>
         {{/if}}
       </div>
-    </Form>
-  </template>
-}
+    {{/if}}
+  </div>
+</template>;
 
-export const SurveyBuilderSave = <template>
+const Actions = <template>
+  {{#if @editor.compact}}
+    <DButton
+      class="btn-default survey-builder__toggle-preview"
+      @action={{@editor.togglePreview}}
+      @disabled={{not @editor.hasQuestions}}
+      @icon={{if @editor.previewing "pencil" "far-eye"}}
+      @label={{if
+        @editor.previewing
+        "edit"
+        "discourse_surveys.builder.preview.title"
+      }}
+    />
+  {{/if}}
   <DButton
     class="btn-primary survey-builder__save"
     form={{@formId}}
     @label={{if
-      @isNew
+      @model.isNew
       "discourse_surveys.builder.insert"
       "discourse_surveys.builder.update"
     }}

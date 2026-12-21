@@ -4,6 +4,7 @@ import {
   render,
   settled,
   triggerKeyEvent,
+  waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -135,6 +136,36 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
       ],
       "the survey is saved as markup, keys included"
     );
+  });
+
+  test("a narrow editor switches to preview and preserves the draft on resize", async function (assert) {
+    await renderBuilder();
+    const body = find(".survey-builder .d-modal__body");
+    const toggle = ".survey-builder__toggle-preview";
+    body.style.width = "22rem";
+    await waitFor(toggle);
+
+    assert.dom(toggle).isDisabled();
+    assert.dom(PREVIEW).doesNotExist();
+
+    await addQuestion("star");
+    await formKit().field("questions.0.text").fillIn("How easy was setup?");
+    await click(toggle);
+
+    assert.dom(".survey-builder__editor").isNotVisible();
+    assert.dom(PREVIEW).includesText("How easy was setup?");
+
+    body.style.width = "52rem";
+    await waitFor(".survey-builder__editor");
+    assert.dom(toggle).doesNotExist();
+    assert.dom(PREVIEW).includesText("How easy was setup?");
+
+    body.style.width = "22rem";
+    await waitFor(toggle);
+    assert.dom(PREVIEW).doesNotExist();
+    assert
+      .dom('[data-name="questions.0.text"] input')
+      .hasValue("How easy was setup?");
   });
 
   test("a follow-up can only be added to a question with a scale", async function (assert) {

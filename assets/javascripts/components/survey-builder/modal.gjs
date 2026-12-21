@@ -1,11 +1,10 @@
-import { uniqueId } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { i18n } from "discourse-i18n";
 import { emptyDraft } from "../../lib/survey-draft";
 import { readSurvey } from "../../lib/survey-markup";
-import SurveyBuilderEditor, { SurveyBuilderSave } from "./editor";
+import SurveyBuilderEditor from "./editor";
 
 /**
  * Opens the builder on the survey in `text`, or on a new survey when it has
@@ -37,7 +36,11 @@ export async function openSurveyBuilder(modal, { text, onSave }) {
 }
 
 const SurveyBuilderModal = <template>
-  {{#let (uniqueId) as |formId|}}
+  <SurveyBuilderEditor
+    @model={{@model}}
+    @onSaved={{@closeModal}}
+    as |Body Actions|
+  >
     <DModal
       class="survey-builder"
       @closeModal={{@closeModal}}
@@ -52,19 +55,15 @@ const SurveyBuilderModal = <template>
       }}
     >
       <:body>
-        <SurveyBuilderEditor
-          id={{formId}}
-          @model={{@model}}
-          @onSaved={{@closeModal}}
-        />
+        <Body />
       </:body>
 
       <:footer>
-        <SurveyBuilderSave @formId={{formId}} @isNew={{@model.isNew}} />
+        <Actions />
         <DModalCancel @close={{@closeModal}} />
       </:footer>
     </DModal>
-  {{/let}}
+  </SurveyBuilderEditor>
 </template>;
 
 export default SurveyBuilderModal;
