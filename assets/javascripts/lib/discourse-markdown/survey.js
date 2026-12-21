@@ -1,7 +1,8 @@
 /*eslint no-bitwise:0 */
 
-const DATA_PREFIX = "data-survey-";
-const DEFAULT_SURVEY_NAME = "survey";
+export const DATA_PREFIX = "data-survey-";
+export const DEFAULT_SURVEY_NAME = "survey";
+export const SURVEY_WRAPPER_TOKEN = "div_survey_wrap";
 
 /**
  * Every question type, keyed by its tag. This file is the one plugin module
@@ -45,22 +46,25 @@ export const SHOW_IF = {
 const ALLOWLISTED_ATTRIBUTES = [
   "class",
   "key",
-  "show-if",
   "max",
   "min",
   "name",
   "public",
   "question",
   "required",
+  "show-if",
   "status",
   "title",
   "type",
 ];
 
+export function fieldDigest(question, key) {
+  return md5(JSON.stringify(key ? ["key", key] : [question]));
+}
+
 function addFieldId(attributes, { question, key }) {
   if (question) {
-    const identity = key ? ["key", key] : [question];
-    attributes.push([DATA_PREFIX + "field-id", md5(JSON.stringify(identity))]);
+    attributes.push([DATA_PREFIX + "field-id", fieldDigest(question, key)]);
   }
 }
 
@@ -137,7 +141,7 @@ const surveyRule = {
       attributes.push([DATA_PREFIX + "name", DEFAULT_SURVEY_NAME]);
     }
 
-    const wrapper = new state.Token("div_survey_wrap", "div", 1);
+    const wrapper = new state.Token(SURVEY_WRAPPER_TOKEN, "div", 1);
     wrapper.block = true;
     wrapper.attrs = [["data-survey-wrapper", "true"]];
     // Editors keep a survey as its markup, which no rendered token carries.
@@ -157,7 +161,7 @@ const surveyRule = {
     replaceToken(state.tokens, openToken, [wrapper, survey]);
 
     state.push("survey_close", "div", -1);
-    state.push("div_survey_wrap", "div", -1);
+    state.push(SURVEY_WRAPPER_TOKEN, "div", -1);
   },
 };
 

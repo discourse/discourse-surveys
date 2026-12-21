@@ -33,11 +33,11 @@ module PageObjects
       end
 
       def submit_button_disabled?
-        submit_button.disabled?
+        component.has_css?("button.submit-response[disabled]")
       end
 
       def submit_button_enabled?
-        !submit_button.disabled?
+        component.has_css?("button.submit-response:not([disabled])")
       end
 
       def submit
@@ -57,7 +57,6 @@ module PageObjects
         component.has_css?(".field-question", text: question_text)
       end
 
-      # `have_field` is taken by Capybara's own matcher.
       alias_method :has_question?, :has_field?
       alias_method :has_no_question?, :has_no_field?
     end

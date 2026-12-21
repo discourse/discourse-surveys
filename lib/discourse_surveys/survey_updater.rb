@@ -5,8 +5,9 @@ module DiscourseSurveys
     def self.update(post, surveys)
       return false if post.blank?
 
-      Survey.transaction do
-        record = Survey.lock.find_by!(post_id: post.id)
+      Survey.transaction(requires_new: true) do
+        record = Survey.lock.find_by(post_id: post.id)
+        return false unless record
         survey = surveys["survey"]
 
         if survey.blank?
@@ -58,13 +59,20 @@ module DiscourseSurveys
       end
 
       answered = survey.survey_responses.exists?
-      raise StandardError, I18n.t("survey.cannot_edit") if answered && removed.any?
+      if answered &&
+           (
+             removed.any? ||
+               fields.any? do |field|
+                 (previous = existing[field["field-id"]]) && incompatible?(previous, field)
+               end
+           )
+        raise StandardError, I18n.t("survey.cannot_edit")
+      end
       removed.each_value(&:destroy!)
 
       fields.each do |field|
         previous = existing[field["field-id"]]
         if previous && incompatible?(previous, field)
-          raise StandardError, I18n.t("survey.cannot_edit") if answered
           previous.destroy!
           previous = nil
         end

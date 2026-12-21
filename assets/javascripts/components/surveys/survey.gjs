@@ -26,16 +26,21 @@ export default class Survey extends Component {
     return this.survey.fields.filter((field) => {
       if (field.show_if) {
         const [key, operator, threshold] = field.show_if.split(":");
+        const compare = SHOW_IF[operator];
         if (
+          !compare ||
           !answers.has(key) ||
-          !SHOW_IF[operator](answers.get(key), Number(threshold))
+          !compare(answers.get(key), Number(threshold))
         ) {
           return false;
         }
       }
       const value = this.response[field.digest];
       if (field.question_key && value != null) {
-        answers.set(field.question_key, Number(value));
+        const numeric = Number(value);
+        if (Number.isFinite(numeric)) {
+          answers.set(field.question_key, numeric);
+        }
       }
       return true;
     });
@@ -54,15 +59,11 @@ export default class Survey extends Component {
       return false;
     }
 
-    const requiredFields = [];
-    this.visibleFields.map((field) => {
-      if (field.response_required) {
-        requiredFields.push(field.digest);
-      }
-    });
-
     const respondedFields = Object.keys(this.response);
-    return requiredFields.every((i) => respondedFields.includes(i));
+    return this.visibleFields.every(
+      (field) =>
+        !field.response_required || respondedFields.includes(field.digest)
+    );
   }
 
   @action

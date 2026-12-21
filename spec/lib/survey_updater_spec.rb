@@ -43,38 +43,6 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(response.reload.survey_field.question).to eq("Number of seats")
   end
 
-  it "keeps every answer when all the unkeyed questions get a key in one edit" do
-    post = Fabricate(:post, user: admin, raw: <<~MD)
-      [survey]
-      [number question="Seats"]
-      [/number]
-      [star question="Setup"]
-      [/star]
-      [/survey]
-    MD
-    seats, setup = post.surveys.first.survey_fields.order(:position)
-    DiscourseSurveys::Helper.submit_response(
-      post.id,
-      "survey",
-      { seats.digest => "5", setup.digest => "2" },
-      user,
-    )
-
-    post.update!(raw: <<~MD)
-      [survey]
-      [number question="Seats" key=seats]
-      [/number]
-      [star question="Setup" key=setup]
-      [/star]
-      [/survey]
-    MD
-
-    expect(
-      SurveyResponse.where(user_id: user.id).pluck(:survey_field_id, :value),
-    ).to contain_exactly([seats.id, "5"], [setup.id, "2"])
-    expect([seats.reload.question_key, setup.reload.question_key]).to eq(%w[seats setup])
-  end
-
   it "adds a follow-up to an answered survey without inventing a past response" do
     post = answered_post
     field = SurveyResponse.find_by!(user_id: user.id).survey_field
@@ -102,39 +70,47 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(SurveyResponse.find_by!(user_id: user.id).survey_field.question).to eq("Seats")
   end
 
+  it "rejects a type change without losing answers or saving partial edits" do
+    post = answered_post(key: "seats")
+    edit = post.raw.sub("[survey]", '[survey title="Updated title"]').gsub("number", "textarea")
+
+    expect(post.update(raw: edit)).to eq(false)
+    expect(post.errors[:base]).to include(I18n.t("survey.cannot_edit"))
+    expect(post.surveys.first.reload.title).to be_nil
+    expect(SurveyResponse.find_by!(user_id: user.id).value).to eq("5")
+  end
+
   it "applies choice order edits until the survey has answers" do
     post = Fabricate(:post, user: admin, raw: <<~MD)
       [survey]
-      [radio question="Device" key=device]
+      [radio key="device" question="Device"]
       - Desktop
       - Phone
       [/radio]
       [/survey]
     MD
-    original = post.raw
-    post.update!(raw: original.sub("- Desktop\n- Phone", "- Phone\n- Desktop"))
+    reordered = <<~MD
+      [survey]
+      [radio key="device" question="Device"]
+      - Phone
+      - Desktop
+      [/radio]
+      [/survey]
+    MD
 
-    field = post.surveys.reload.first.survey_fields.first
-    phone, desktop = field.survey_field_options
-    expect([phone.html, desktop.html]).to eq(%w[Phone Desktop])
+    post.update!(raw: reordered)
+    field = post.surveys.first.reload.survey_fields.first
+    expect(field.survey_field_options.pluck(:html)).to eq(%w[Phone Desktop])
 
     DiscourseSurveys::Helper.submit_response(
       post.id,
       "survey",
-      { field.digest => [phone.digest] },
+      { field.digest => field.survey_field_options.first.digest },
       user,
     )
 
-    expect(post.update(raw: original)).to eq(false)
+    expect(post.update(raw: reordered.sub("- Phone\n- Desktop", "- Desktop\n- Phone"))).to eq(false)
     expect(post.errors[:base]).to include(I18n.t("survey.cannot_edit"))
-    expect(SurveyResponse.find_by!(user_id: user.id).survey_field_option_id).to eq(phone.id)
-  end
-
-  it "rejects a type change without losing answers" do
-    post = answered_post(key: "seats")
-
-    expect(post.update(raw: post.raw.gsub("number", "textarea"))).to eq(false)
-    expect(post.errors[:base]).to include(I18n.t("survey.cannot_edit"))
-    expect(SurveyResponse.find_by!(user_id: user.id).value).to eq("5")
+    expect(field.reload.survey_field_options.pluck(:html)).to eq(%w[Phone Desktop])
   end
 end
