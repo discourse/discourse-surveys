@@ -32,10 +32,10 @@ After installation, enable the plugin in your admin settings:
 ### Build a survey
 
 1. In the composer, open the **+** menu and select **Survey builder**. Admins and members of `surveys_allowed_groups` see this option.
-2. Select an answer type under **Add a question**, then write the question. Select **Required** to make the question optional.
+2. In the rich editor, click **Add a question** to browse the answer types, or type `/star` in that field and press Enter for a star rating. In Markdown, choose an answer type from the buttons. Write the question. Select **Required** to make the question optional.
    For choice questions, press Enter to move to the next choice. Drag a choice by its handle or select the handle to move it.
 3. To ask a follow-up question, select **Add follow-up question** on a star rating or number scale question. Choose when to ask it, for example when the answer is at most 2.
-4. Answer the survey in the preview to check when each follow-up appears. The preview saves nothing.
+4. In the rich editor, drag the handle next to a question or use its menu to move the question together with its follow-ups. Select **Preview** to try the survey and **Edit survey** to return to your questions. In Markdown, the preview stays visible as you edit. Preview answers are never saved.
 5. Select **Insert survey**.
 
 In the rich editor, the builder opens inside your post. Select **Insert survey** to turn the form into one survey block, or **Cancel** to leave the post unchanged. Finish or cancel the survey before posting. In the Markdown editor, the builder opens in a dialog and inserts markup.

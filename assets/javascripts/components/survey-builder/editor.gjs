@@ -1,8 +1,12 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { concat, fn } from "@ember/helper";
 import { action } from "@ember/object";
 import Form from "discourse/components/form";
+import { and, not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
+import DReorderableList from "discourse/ui-kit/d-reorderable-list";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES } from "../../lib/discourse-markdown/survey";
@@ -14,7 +18,11 @@ import {
 import { writeSurvey } from "../../lib/survey-markup";
 import Survey from "../surveys/survey";
 import SurveyBuilderQuestion, { focusField } from "./question";
+import QuestionPicker from "./question-picker";
 
+const INDEX = "@index";
+const questionLabel = (question) =>
+  question.text || i18n("discourse_surveys.builder.question");
 const TYPES = Object.keys(QUESTION_TYPES);
 
 // The label of the field a problem is on, by the last part of its form path.
@@ -45,7 +53,30 @@ const previewPost = (draft) => ({
 });
 
 export default class SurveyBuilderEditor extends Component {
+  @tracked previewing = false;
+
   #formApi;
+
+  @action
+  togglePreview() {
+    this.previewing = !this.previewing;
+  }
+
+  @action
+  moveQuestion({ proposedToItems }) {
+    this.#formApi.removeErrors();
+    this.#formApi.set("questions", proposedToItems);
+  }
+
+  @action
+  removeQuestion(index) {
+    const questions = this.#formApi.get("questions");
+    this.#formApi.removeErrors();
+    this.#formApi.set(
+      "questions",
+      questions.filter((_, i) => i !== index)
+    );
+  }
 
   @action
   async addQuestion(type) {
@@ -67,6 +98,10 @@ export default class SurveyBuilderEditor extends Component {
 
     const { rejected = [] } = await writeSurvey(draft);
 
+    if (rejected.length) {
+      this.previewing = false;
+    }
+
     rejected.forEach(({ path, code }) =>
       addError(path, {
         title: problemTitle(path),
@@ -85,7 +120,7 @@ export default class SurveyBuilderEditor extends Component {
 
   <template>
     <Form
-      class="survey-builder__form"
+      class={{dConcatClass "survey-builder__form" (if @document "--document")}}
       ...attributes
       @data={{@model.draft}}
       @onRegisterApi={{this.registerApi}}
@@ -93,7 +128,23 @@ export default class SurveyBuilderEditor extends Component {
       @validate={{this.validate}}
       as |form draft|
     >
-      <div class="survey-builder__editor">
+      {{#if @document}}
+        <div class="survey-builder__toolbar">
+          <span>{{i18n "discourse_surveys.builder.title"}}</span>
+          <DButton
+            class="btn-default btn-small survey-builder__toggle-preview"
+            @action={{this.togglePreview}}
+            @icon={{if this.previewing "pencil" "far-eye"}}
+            @label={{if
+              this.previewing
+              "discourse_surveys.builder.edit"
+              "discourse_surveys.builder.preview.title"
+            }}
+          />
+        </div>
+      {{/if}}
+
+      <div class="survey-builder__editor" hidden={{this.previewing}}>
         <form.Field
           @format="full"
           @name="title"
@@ -104,47 +155,80 @@ export default class SurveyBuilderEditor extends Component {
           <field.Control />
         </form.Field>
 
-        <form.Collection
-          class="survey-builder__questions"
-          @name="questions"
-          as |fields index question|
-        >
-          <SurveyBuilderQuestion
-            @fields={{fields}}
-            @form={{form}}
-            @index={{index}}
-            @onRemove={{fn fields.remove index}}
-            @path={{concat "questions." index}}
-            @question={{question}}
-            @siblings={{draft.questions}}
-            @siblingsPath="questions"
-          />
-        </form.Collection>
+        {{#if @document}}
+          <DReorderableList
+            class="survey-builder__questions"
+            @items={{draft.questions}}
+            @key={{INDEX}}
+            @label={{questionLabel}}
+            @onMove={{this.moveQuestion}}
+          >
+            <:row as |question row|>
+              {{#let (concat "questions." row.index) as |path|}}
+                <form.Object @name={{path}} as |fields|>
+                  <SurveyBuilderQuestion
+                    @document={{true}}
+                    @fields={{fields}}
+                    @form={{form}}
+                    @index={{row.index}}
+                    @onRemove={{fn this.removeQuestion row.index}}
+                    @path={{path}}
+                    @question={{question}}
+                    @siblings={{draft.questions}}
+                    @siblingsPath="questions"
+                  />
+                </form.Object>
+              {{/let}}
+            </:row>
+          </DReorderableList>
 
-        <div class="survey-builder__add">
-          <span class="survey-builder__add-label">
-            {{i18n
-              (if
-                draft.questions.length
-                "discourse_surveys.builder.add_question"
-                "discourse_surveys.builder.first_question"
-              )
-            }}
-          </span>
-
-          {{#each TYPES as |type|}}
-            <DButton
-              class="btn-default btn-small survey-builder__add-type"
-              data-question-type={{type}}
-              @action={{fn this.addQuestion type}}
-              @icon={{iconFor type}}
-              @label={{concat "discourse_surveys.builder.types." type}}
+          <QuestionPicker @onAdd={{this.addQuestion}} />
+        {{else}}
+          <form.Collection
+            class="survey-builder__questions"
+            @name="questions"
+            as |fields index question|
+          >
+            <SurveyBuilderQuestion
+              @fields={{fields}}
+              @form={{form}}
+              @index={{index}}
+              @onRemove={{fn fields.remove index}}
+              @path={{concat "questions." index}}
+              @question={{question}}
+              @siblings={{draft.questions}}
+              @siblingsPath="questions"
             />
-          {{/each}}
-        </div>
+          </form.Collection>
+
+          <div class="survey-builder__add">
+            <span class="survey-builder__add-label">
+              {{i18n
+                (if
+                  draft.questions.length
+                  "discourse_surveys.builder.add_question"
+                  "discourse_surveys.builder.first_question"
+                )
+              }}
+            </span>
+
+            {{#each TYPES as |type|}}
+              <DButton
+                class="btn-default btn-small survey-builder__add-type"
+                data-question-type={{type}}
+                @action={{fn this.addQuestion type}}
+                @icon={{iconFor type}}
+                @label={{concat "discourse_surveys.builder.types." type}}
+              />
+            {{/each}}
+          </div>
+        {{/if}}
       </div>
 
-      <div class="survey-builder__preview">
+      <div
+        class="survey-builder__preview"
+        hidden={{and @document (not this.previewing)}}
+      >
         <div class="survey-builder__preview-header">
           {{dIcon "far-eye"}}
           <span class="survey-builder__preview-title">

@@ -167,6 +167,8 @@ const extension = {
       group: "block",
       content: "preview_source",
       atom: true,
+      // A post can contain only one survey.
+      duplicable: false,
       defining: true,
       isolating: true,
       createGapCursor: true,
@@ -192,6 +194,16 @@ const extension = {
         },
       ],
     },
+  },
+
+  nodeActions: {
+    survey: ({ node, view, pluginParams }) => [
+      {
+        icon: "pencil",
+        label: i18n("discourse_surveys.builder.edit"),
+        action: () => editSurvey(view, pluginParams.getContext(), node),
+      },
+    ],
   },
 
   plugins: builderPlugin,

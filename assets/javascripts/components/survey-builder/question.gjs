@@ -4,7 +4,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
-import { gt, not, or } from "discourse/truth-helpers";
+import { and, gt, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -99,6 +99,14 @@ export default class SurveyBuilderQuestion extends Component {
       newFollowUp(this.args.question)
     );
     focusField(`${this.followUpsPath}.${index}.question.text`);
+  }
+
+  @action
+  removeFollowUp(index) {
+    this.args.form.set(
+      this.followUpsPath,
+      this.args.question.followUps.filter((_, i) => i !== index)
+    );
   }
 
   @action
@@ -207,7 +215,7 @@ export default class SurveyBuilderQuestion extends Component {
             label=(or @question.text this.heading)
           }}
         >
-          {{#if (gt @siblings.length 1)}}
+          {{#if (and (not @document) (gt @siblings.length 1))}}
             <DButton
               class="btn-default btn-small survey-builder-question__move-up"
               @action={{fn this.move -1}}
@@ -267,7 +275,12 @@ export default class SurveyBuilderQuestion extends Component {
         @type="input"
         as |field|
       >
-        <field.Control />
+        <field.Control
+          placeholder={{if
+            @document
+            (i18n "discourse_surveys.builder.question")
+          }}
+        />
       </@fields.Field>
 
       {{#if this.type.choices}}
@@ -326,29 +339,32 @@ export default class SurveyBuilderQuestion extends Component {
       {{/if}}
 
       {{#if this.type.scale}}
-        <@fields.Collection
-          class="survey-builder-question__follow-ups"
-          @name="followUps"
-          as |followUp index|
-        >
-          <followUp.Object @name="when" as |ruleFields rule|>
-            <followUp.Object @name="question" as |child childQuestion|>
-              <SurveyBuilderQuestion
-                @fields={{child}}
-                @form={{@form}}
-                @index={{index}}
-                @onRemove={{fn followUp.remove index}}
-                @path={{concat this.followUpsPath "." index ".question"}}
-                @question={{childQuestion}}
-                @rule={{rule}}
-                @ruleFields={{ruleFields}}
-                @siblings={{@question.followUps}}
-                @siblingsPath={{this.followUpsPath}}
-                @source={{@question}}
-              />
-            </followUp.Object>
-          </followUp.Object>
-        </@fields.Collection>
+        <div class="survey-builder-question__follow-ups">
+          {{#each @question.followUps key="@index" as |followUp index|}}
+            {{#let (concat this.followUpsPath "." index) as |path|}}
+              <@form.Object @name={{concat path ".when"}} as |ruleFields rule|>
+                <@form.Object
+                  @name={{concat path ".question"}}
+                  as |child childQuestion|
+                >
+                  <SurveyBuilderQuestion
+                    @fields={{child}}
+                    @form={{@form}}
+                    @index={{index}}
+                    @onRemove={{fn this.removeFollowUp index}}
+                    @path={{concat path ".question"}}
+                    @question={{childQuestion}}
+                    @rule={{rule}}
+                    @ruleFields={{ruleFields}}
+                    @siblings={{@question.followUps}}
+                    @siblingsPath={{this.followUpsPath}}
+                    @source={{@question}}
+                  />
+                </@form.Object>
+              </@form.Object>
+            {{/let}}
+          {{/each}}
+        </div>
 
         <DButton
           class="btn-default btn-small survey-builder-question__add-follow-up"

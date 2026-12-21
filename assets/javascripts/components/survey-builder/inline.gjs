@@ -36,7 +36,11 @@ export default class InlineSurveyBuilder extends Component {
       {{didInsert this.setup}}
     >
       {{#let (uniqueId) @options.model as |formId model|}}
-        <SurveyBuilderEditor id={{formId}} @model={{model}} />
+        <SurveyBuilderEditor
+          id={{formId}}
+          @document={{true}}
+          @model={{model}}
+        />
         <div class="survey-builder__actions">
           <SurveyBuilderSave @formId={{formId}} @isNew={{model.isNew}} />
           <DButton

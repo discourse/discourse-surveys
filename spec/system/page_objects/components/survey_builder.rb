@@ -45,7 +45,38 @@ module PageObjects
       end
 
       def add_question(type)
+        picker.click if find(BUILDER_SELECTOR)[:class].split.include?("--inline")
         find("#{BUILDER_SELECTOR} .survey-builder__add-type[data-question-type='#{type}']").click
+        self
+      end
+
+      def add_with_command(command)
+        picker.send_keys(command, :enter)
+        self
+      end
+
+      def has_focused_question?(path)
+        has_css?("#{BUILDER_SELECTOR} [data-name='#{path}.text'] input:focus")
+      end
+
+      def has_empty_picker?
+        picker.value.empty?
+      end
+
+      def move_question_up(index)
+        all(".survey-builder__questions .d-reorderable-list__handle", minimum: index + 1)[
+          index
+        ].click
+        find(".d-reorderable-list__move-item.--up").click
+        self
+      end
+
+      def has_question_text?(path, text)
+        form.field("#{path}.text").has_value?(text)
+      end
+
+      def toggle_preview
+        find("#{BUILDER_SELECTOR} .survey-builder__toggle-preview").click
         self
       end
 
@@ -96,6 +127,10 @@ module PageObjects
       end
 
       private
+
+      def picker
+        find("#{BUILDER_SELECTOR} .survey-builder__picker-input")
+      end
 
       def form
         PageObjects::Components::FormKit.new("#{BUILDER_SELECTOR} .form-kit")

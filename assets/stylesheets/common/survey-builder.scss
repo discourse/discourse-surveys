@@ -48,6 +48,74 @@
     }
   }
 
+  &__form.--document {
+    grid-template-columns: minmax(0, 1fr);
+
+    [hidden] {
+      display: none;
+    }
+
+    .survey-builder__questions > .d-reorderable-list__row {
+      align-items: flex-start;
+      border-top: 1px solid var(--primary-low);
+      padding-block-start: var(--space-3);
+
+      > .form-kit__object {
+        min-width: 0;
+        flex: 1;
+      }
+
+      > .d-reorderable-list__handle {
+        margin-top: var(--space-1);
+      }
+    }
+
+    .survey-builder-question:not(.--follow-up) {
+      padding: 0;
+      border: 0;
+
+      > .survey-builder-question__text input {
+        font-size: var(--font-up-1);
+        font-weight: bold;
+
+        &:not(:focus) {
+          border-color: transparent;
+          background: var(--primary-very-low);
+        }
+      }
+    }
+  }
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--secondary);
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--primary-low);
+    font-weight: bold;
+  }
+
+  &__picker {
+    .filter-input-container {
+      width: 100%;
+    }
+
+    &:focus-within .survey-builder__types {
+      display: flex;
+    }
+  }
+
+  &__types {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
   &__editor,
   &__questions {
     display: flex;

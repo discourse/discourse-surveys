@@ -16,6 +16,7 @@ RSpec.describe "Build survey" do
   it "lets an author build a survey with a follow-up, then reword it without losing answers" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     composer.fill_title("How was your setup experience?")
 
     builder.open_from_composer
@@ -34,13 +35,14 @@ RSpec.describe "Build survey" do
       .fill_question("questions.1", "Which device do you use?")
       .fill_choices("questions.1", "Desktop", "Phone")
 
+    builder.toggle_preview
     builder.preview.field("How easy was setup?").select_star_rating(2)
     expect(builder.preview).to have_question("What got in the way?")
 
     builder.preview.field("How easy was setup?").select_star_rating(4)
     expect(builder.preview).to have_no_question("What got in the way?")
 
-    builder.save
+    builder.toggle_preview.save
 
     expect(builder).to be_closed
     expect(composer).to have_rich_editor_active
@@ -83,9 +85,37 @@ RSpec.describe "Build survey" do
     )
   end
 
+  it "moves a rating and its follow-up together after adding the rating by slash command" do
+    sign_in(admin)
+    visit("/new-topic")
+    expect(composer).to have_rich_editor
+    builder.open_from_composer
+    builder.add_question("thumbs").fill_question("questions.0", "Would you recommend us?")
+
+    builder.add_with_command("/star")
+
+    expect(builder).to have_focused_question("questions.1")
+    expect(builder).to have_empty_picker
+
+    builder.fill_question("questions.1", "How easy was setup?")
+    builder.add_follow_up("questions.1")
+    builder.fill_question("questions.1.followUps.0.question", "What went wrong?")
+    builder.move_question_up(1)
+
+    expect(builder).to have_question_text("questions.0", "How easy was setup?")
+    expect(builder).to have_question_text("questions.0.followUps.0.question", "What went wrong?")
+    expect(builder).to have_question_text("questions.1", "Would you recommend us?")
+
+    builder.toggle_preview
+    expect(builder.preview).to have_no_question("What went wrong?")
+    builder.preview.field("How easy was setup?").select_star_rating(2)
+    expect(builder.preview).to have_question("What went wrong?")
+  end
+
   it "lets an author cancel a new survey without changing the surrounding text" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     introduction = "Tell us about your experience with the new setup."
     composer.rich_editor.send_keys(introduction)
 
@@ -100,6 +130,7 @@ RSpec.describe "Build survey" do
   it "undoes an insertion in one step and keeps the introduction" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     introduction = "Tell us about your experience with the new setup."
     composer.rich_editor.send_keys(introduction, :enter)
     builder.open_from_composer
@@ -115,6 +146,7 @@ RSpec.describe "Build survey" do
   it "lets an author reopen the same survey from the toolbar and discard or save edits" do
     sign_in(admin)
     visit("/new-topic")
+    expect(composer).to have_rich_editor
     builder.open_from_composer
     builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
 
