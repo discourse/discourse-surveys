@@ -18,6 +18,7 @@ module DiscourseSurveys
           surveys.values.each { |survey| DiscourseSurveys::Helper.create!(post.id, survey) }
           post.custom_fields[DiscourseSurveys::HAS_SURVEYS] = true
           post.save_custom_fields(true)
+          post.extracted_surveys = nil
         end
       end
     end

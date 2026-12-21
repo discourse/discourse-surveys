@@ -44,32 +44,28 @@ module DiscourseSurveys
                 ),
             )
 
-          survey["fields"].each.with_index do |field, position|
-            created_survey_field =
-              SurveyField.create!(
-                survey_id: created_survey.id,
-                digest: field["field-id"].presence,
-                question: field["question"],
-                position: position,
-                response_type:
-                  SurveyField.response_type[field["type"].to_sym] ||
-                    SurveyField.response_type[:radio],
-                response_required: field["required"].presence || true,
-                field_class: field["class"].presence,
-                min: field["min"].presence,
-                max: field["max"].presence,
-              )
+          survey["fields"].each { |field| save_field!(created_survey, field) }
+        end
+      end
 
-            if field["options"].present?
-              field["options"].each do |option|
-                SurveyFieldOption.create!(
-                  survey_field_id: created_survey_field.id,
-                  digest: option["id"].presence,
-                  html: option["html"].presence&.strip,
-                )
-              end
-            end
-          end
+      def save_field!(survey, field, record = nil)
+        record ||= survey.survey_fields.build
+        create_options = record.new_record?
+        record.update!(
+          digest: field["field-id"],
+          question: field["question"],
+          question_key: field["key"].presence,
+          position: field["position"],
+          response_type: SurveyField.response_type[field["type"].to_sym],
+          response_required: field["required"].presence || true,
+          field_class: field["class"].presence,
+          min: field["min"].presence,
+          max: field["max"].presence,
+        )
+        return unless create_options
+
+        field["options"]&.each do |option|
+          record.survey_field_options.create!(digest: option["id"], html: option["html"].strip)
         end
       end
 
@@ -93,10 +89,10 @@ module DiscourseSurveys
           end
 
           survey =
-            Survey.includes(survey_fields: :survey_field_options).find_by(
-              post_id: post_id,
-              name: survey_name,
-            )
+            Survey
+              .lock
+              .includes(survey_fields: :survey_field_options)
+              .find_by(post_id: post_id, name: survey_name)
           unless survey
             raise StandardError.new I18n.t("survey.no_survey_with_this_name", name: survey_name)
           end

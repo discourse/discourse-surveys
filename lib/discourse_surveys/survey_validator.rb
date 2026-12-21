@@ -19,6 +19,7 @@ module DiscourseSurveys
           return false unless unique_questions?(survey)
           return false unless any_blank_questions?(survey)
           return false unless valid_number_ranges?(survey)
+          return false unless valid_keys?(survey)
           surveys["survey"] = survey
           survey_count += 1
         end
@@ -49,6 +50,17 @@ module DiscourseSurveys
       end
 
       true
+    end
+
+    def valid_keys?(survey)
+      keys = survey["fields"].filter_map { |field| field["key"] }
+      if keys.uniq.size == keys.size &&
+           keys.all? { |key| /\A[a-zA-Z][a-zA-Z0-9_-]{0,63}\z/.match?(key) }
+        return true
+      end
+
+      @post.errors.add(:base, I18n.t("survey.invalid_key"))
+      false
     end
 
     def valid_number_ranges?(survey)
