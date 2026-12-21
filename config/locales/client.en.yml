@@ -39,7 +39,7 @@ en:
         confirm_remove:
           one: "Remove this question and its follow-up question?"
           other: "Remove this question and its %{count} follow-up questions?"
-        find_question: "Add a question · Search or type /star"
+        find_question: "Add a question · Search"
         no_matches: "No matching question types"
         first_question: "What do you want to ask first?"
         add_question: "Add a question"
