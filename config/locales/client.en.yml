@@ -9,7 +9,7 @@ en:
       number_range: "Enter a whole number between %{min} and %{max}."
       field_required: "Required"
       builder:
-        title: "Survey builder"
+        title: "Survey"
         edit: "Edit survey"
         insert: "Insert survey"
         update: "Update survey"
