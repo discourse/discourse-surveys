@@ -12,14 +12,18 @@ export default apiInitializer((api) => {
     label: "discourse_surveys.builder.title",
     condition: () =>
       siteSettings.surveys_enabled && api.getCurrentUser()?.can_create_survey,
-    action: (toolbarEvent) =>
-      openSurveyBuilder(modal, {
+    action: (toolbarEvent) => {
+      if (toolbarEvent.commands?.editSurvey) {
+        return toolbarEvent.commands.editSurvey();
+      }
+      return openSurveyBuilder(modal, {
         text: toolbarEvent.getText(),
         onSave: (markup, previous) =>
           previous
             ? toolbarEvent.replaceText(previous, markup)
             : toolbarEvent.insertBlock(markup),
-      }),
+      });
+    },
   });
 
   api.registerRichEditorExtension(richEditorExtension);

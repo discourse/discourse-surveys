@@ -1,36 +1,153 @@
 import PreviewNodeView from "discourse/components/composer/preview-node-view";
 import { previewSourceNode } from "discourse/lib/composer/preview-block";
+import { i18n } from "discourse-i18n";
 import SurveyComposerPreview from "../components/survey-builder/composer-preview";
-import { openSurveyBuilder } from "../components/survey-builder/modal";
+import InlineSurveyBuilder from "../components/survey-builder/inline";
+import { emptyDraft } from "./survey-draft";
+import { readSurvey } from "./survey-markup";
 
 const WRAPPER = "div_survey_wrap";
+const BUILDER = "discourse-surveys:builder";
 
-// A no-op when the block has gone since the builder opened.
-function replaceSource(view, node, markup) {
-  let position;
-
-  view.state.doc.descendants((candidate, pos) => {
-    if (candidate === node) {
-      position = pos;
+async function editSurvey(view, context, target) {
+  const { doc } = view.state;
+  let survey;
+  doc.descendants((node, pos) => {
+    if (
+      !survey &&
+      node.type.name === "survey" &&
+      (!target || node === target)
+    ) {
+      survey = { node, pos };
     }
-
-    return position === undefined;
+    return !survey;
   });
 
-  if (position === undefined) {
+  const read = survey && (await readSurvey(survey.node.textContent));
+  if (view.isDestroyed || view.state.doc !== doc || (target && !survey)) {
+    return;
+  }
+  if (survey && (!read || read.unsupported)) {
+    context.dialog.alert(i18n("discourse_surveys.builder.unsupported"));
     return;
   }
 
-  // Past the block's own start and the start of the source inside it.
-  const start = position + 2;
-
   view.dispatch(
-    view.state.tr.replaceWith(
-      start,
-      start + node.textContent.length,
-      view.state.schema.text(markup)
-    )
+    view.state.tr.setMeta(BUILDER, {
+      pos: survey?.pos,
+      draft: read?.draft ?? emptyDraft(),
+    })
   );
+}
+
+function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
+  const { Decoration, DecorationSet } = pmView;
+
+  function widget(view, model) {
+    const context = getContext();
+    const dom = document.createElement("div");
+
+    function finish(markup) {
+      if (view.isDestroyed) {
+        return;
+      }
+      const { state } = view;
+      const active = plugin.getState(state);
+      if (active?.model !== model) {
+        return;
+      }
+
+      const tr = state.tr.setMeta(BUILDER, null);
+      if (markup) {
+        const node = state.schema.nodes.survey.create(
+          null,
+          previewSourceNode(state.schema, markup)
+        );
+        pmHistory.closeHistory(tr);
+        tr.setSelection(active.selection).replaceSelectionWith(node);
+      }
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+    }
+
+    const component = {
+      dom,
+      component: InlineSurveyBuilder,
+      options: { model: { ...model, onSave: finish }, cancel: () => finish() },
+    };
+    context.addGlimmerNodeView(component);
+    return { dom, destroy: () => context.removeGlimmerNodeView(component) };
+  }
+
+  function open(tr, { pos, draft }) {
+    const isNew = pos === undefined;
+    const model = { draft, isNew };
+    const selection = isNew
+      ? pmState.Selection.near(tr.selection.$from)
+      : pmState.NodeSelection.create(tr.doc, pos);
+    const { $from } = selection;
+    const anchor = isNew && $from.depth ? $from.after(1) : selection.from;
+    let mounted;
+    const decorations = [
+      Decoration.widget(
+        anchor,
+        (view) => {
+          mounted = widget(view, model);
+          return mounted.dom;
+        },
+        {
+          stopEvent: () => true,
+          ignoreSelection: true,
+          destroy: () => mounted.destroy(),
+        }
+      ),
+    ];
+    if (!isNew) {
+      decorations.push(
+        Decoration.node(pos, selection.to, { style: "display: none" })
+      );
+    }
+    return {
+      model,
+      selection,
+      decorations: DecorationSet.create(tr.doc, decorations),
+    };
+  }
+
+  // A decoration keeps unfinished questions out of Markdown, autosaves and undo.
+  const plugin = new pmState.Plugin({
+    state: {
+      init: () => null,
+      apply(tr, active) {
+        const request = tr.getMeta(BUILDER);
+        if (request === null) {
+          return null;
+        }
+        if (active) {
+          if (!tr.docChanged) {
+            return active;
+          }
+          const selection = active.selection.map(tr.doc, tr.mapping);
+          if (!active.model.isNew && selection.node !== active.selection.node) {
+            return null;
+          }
+          const decorations = active.decorations.map(tr.mapping, tr.doc);
+          return decorations === DecorationSet.empty
+            ? null
+            : { ...active, selection, decorations };
+        }
+        if (!request) {
+          return null;
+        }
+        return open(tr, request);
+      },
+    },
+    props: {
+      editable: (state) => !plugin.getState(state),
+      decorations: (state) => plugin.getState(state)?.decorations,
+    },
+  });
+  return plugin;
 }
 
 /**
@@ -66,15 +183,20 @@ const extension = {
           label: "discourse_surveys.builder.edit",
           title: "discourse_surveys.builder.edit",
           className: "composer-preview-toolbar__survey-edit",
-          action: ({ node, view, context }) =>
-            openSurveyBuilder(context.modal, {
-              text: node.textContent,
-              onSave: (markup) => replaceSource(view, node, markup),
-            }),
+          action: ({ node, view, context }) => editSurvey(view, context, node),
         },
       ],
     },
   },
+
+  plugins: builderPlugin,
+
+  commands: ({ getContext }) => ({
+    editSurvey: () => (_state, _dispatch, view) => {
+      editSurvey(view, getContext());
+      return true;
+    },
+  }),
 
   nodeViews: {
     survey: {

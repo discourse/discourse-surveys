@@ -38,7 +38,7 @@ After installation, enable the plugin in your admin settings:
 4. Answer the survey in the preview to check when each follow-up appears. The preview saves nothing.
 5. Select **Insert survey**.
 
-The rich editor shows the survey as one block that lists its questions. The Markdown editor shows the survey as markup.
+In the rich editor, the builder opens inside your post. Select **Insert survey** to turn the form into one survey block, or **Cancel** to leave the post unchanged. Finish or cancel the survey before posting. In the Markdown editor, the builder opens in a dialog and inserts markup.
 
 ### Edit a survey
 

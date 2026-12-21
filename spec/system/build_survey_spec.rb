@@ -7,7 +7,7 @@ RSpec.describe "Build survey" do
 
   let(:composer) { PageObjects::Components::Composer.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
-  let(:builder) { PageObjects::Modals::SurveyBuilder.new }
+  let(:builder) { PageObjects::Components::SurveyBuilder.new }
   let(:survey) { PageObjects::Components::Survey.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
 
@@ -19,6 +19,9 @@ RSpec.describe "Build survey" do
     composer.fill_title("How was your setup experience?")
 
     builder.open_from_composer
+    expect(builder).to be_inline
+    expect(builder).to be_posting_blocked
+
     builder.add_question("star").fill_question("questions.0", "How easy was setup?")
     builder.add_follow_up("questions.0")
 
@@ -65,7 +68,9 @@ RSpec.describe "Build survey" do
     sign_in(admin)
     visit(Topic.last.url)
     topic_page.click_post_action_button(Topic.last.first_post, :edit)
-    builder.open_from_block.fill_question("questions.0", "How easy was the setup?").save
+    builder.open_from_block
+    expect(builder).to be_inline
+    builder.fill_question("questions.0", "How easy was the setup?").save
 
     expect(builder).to have_block_question("How easy was the setup?")
 
@@ -78,6 +83,57 @@ RSpec.describe "Build survey" do
     )
   end
 
+  it "lets an author cancel a new survey without changing the surrounding text" do
+    sign_in(admin)
+    visit("/new-topic")
+    introduction = "Tell us about your experience with the new setup."
+    composer.rich_editor.send_keys(introduction)
+
+    builder.open_from_composer
+    builder.add_question("star").fill_question("questions.0", "How was setup?").cancel
+
+    expect(builder).to be_closed
+    expect(builder).to have_no_block
+    expect(composer.rich_editor).to have_text(introduction, exact: true)
+  end
+
+  it "undoes an insertion in one step and keeps the introduction" do
+    sign_in(admin)
+    visit("/new-topic")
+    introduction = "Tell us about your experience with the new setup."
+    composer.rich_editor.send_keys(introduction, :enter)
+    builder.open_from_composer
+    builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
+    expect(builder).to have_block_question("Was this useful?")
+
+    composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
+
+    expect(builder).to have_no_block
+    expect(composer.rich_editor).to have_text(introduction, exact: true)
+  end
+
+  it "lets an author reopen the same survey from the toolbar and discard or save edits" do
+    sign_in(admin)
+    visit("/new-topic")
+    builder.open_from_composer
+    builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
+
+    expect(builder).to have_block_question("Was this useful?")
+
+    builder.open_from_composer
+    expect(builder).to be_inline
+    builder.fill_question("questions.0", "Discard this change").cancel
+
+    expect(builder).to be_closed
+    expect(builder).to have_block_question("Was this useful?")
+
+    builder.open_from_composer
+    builder.fill_question("questions.0", "Was this page useful?").save
+
+    expect(builder).to have_block_question("Was this page useful?")
+    expect(builder).to have_single_block
+  end
+
   context "with the Markdown editor" do
     before do
       admin.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
@@ -87,6 +143,7 @@ RSpec.describe "Build survey" do
 
     it "lets an author insert a survey as markup and reopen it in the builder" do
       builder.open_from_composer
+      expect(builder).to be_modal
       builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
 
       expect(composer).to have_value(<<~MARKUP)
