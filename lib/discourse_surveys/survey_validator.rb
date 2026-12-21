@@ -76,7 +76,7 @@ module DiscourseSurveys
 
         case field["type"]
         when "star"
-          ranges[field["key"]] = 1..5
+          ranges[field["key"]] = SurveyField::STAR_MIN..SurveyField::STAR_MAX
         when "number"
           min = (field["min"].presence || SurveyField::DEFAULT_NUMBER_MIN).to_i
           max = (field["max"].presence || SurveyField::DEFAULT_NUMBER_MAX).to_i
@@ -87,10 +87,11 @@ module DiscourseSurveys
     end
 
     def valid_condition?(condition, ranges)
-      match = /\A([^:]+):(lt|lte|eq|gte|gt):(-?\d{1,10})\z/.match(condition)
+      match = /\A([^:]+):([^:]+):(-?\d{1,10})\z/.match(condition)
       return false unless match
 
       key, operator, value = match.captures
+      return false unless SurveyField::SHOW_IF_OPERATORS.key?(operator)
       range = ranges[key]
       threshold = value.to_i
       return false unless range&.cover?(threshold)

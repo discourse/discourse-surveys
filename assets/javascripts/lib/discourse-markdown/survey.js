@@ -5,17 +5,25 @@ const DEFAULT_SURVEY_NAME = "survey";
 const ALLOWLISTED_ATTRIBUTES = [
   "class",
   "key",
-  "show-if",
   "max",
   "min",
   "name",
   "public",
   "question",
   "required",
+  "show-if",
   "status",
   "title",
   "type",
 ];
+
+export const SHOW_IF = {
+  lt: (answer, threshold) => answer < threshold,
+  lte: (answer, threshold) => answer <= threshold,
+  eq: (answer, threshold) => answer === threshold,
+  gte: (answer, threshold) => answer >= threshold,
+  gt: (answer, threshold) => answer > threshold,
+};
 
 function addFieldId(attributes, { question, key }) {
   if (question) {

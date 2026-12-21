@@ -106,6 +106,30 @@ describe DiscourseSurveys::Helper do
           described_class.submit_response(post.id, survey.name, { rating.digest => "6" }, user)
         }.to raise_error(StandardError, /Rate setup/).and not_change(SurveyResponse, :count)
       end
+
+      it "rejects a submission containing only a hidden follow-up" do
+        optional_survey = create_survey_from_raw(<<~MD)
+          [survey name="optional"]
+          [star key="setup" required="false" question="Rate setup"]
+          [/star]
+          [textarea show-if="setup:lte:2" question="Why?"]
+          [/textarea]
+          [/survey]
+        MD
+        reason = optional_survey.survey_fields.last
+
+        expect {
+          described_class.submit_response(
+            post.id,
+            optional_survey.name,
+            { reason.digest => "Stale" },
+            user,
+          )
+        }.to raise_error(
+          StandardError,
+          I18n.t("survey.requires_at_least_1_valid_field"),
+        ).and not_change(SurveyResponse, :count)
+      end
     end
 
     describe "required field validation" do

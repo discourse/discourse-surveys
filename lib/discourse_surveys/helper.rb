@@ -138,17 +138,14 @@ module DiscourseSurveys
                                               )
                     end
 
-                    star = field.response_type == SurveyField.response_type[:star]
-                    if value.present? && (field.is_number? || star)
-                      min = star ? 1 : field.number_min
-                      max = star ? 5 : field.number_max
+                    if value.present? && (range = field.numeric_range)
                       number = Integer(value.to_s, 10, exception: false)
-                      unless number&.between?(min, max)
+                      unless number && range.cover?(number)
                         raise StandardError.new I18n.t(
                                                   "survey.invalid_number",
                                                   question: field.question,
-                                                  min: min,
-                                                  max: max,
+                                                  min: range.begin,
+                                                  max: range.end,
                                                 )
                       end
                       answers_by_key[field.question_key] = number if field.question_key
@@ -228,18 +225,10 @@ module DiscourseSurveys
         value = answers[key]
         return false if value.nil?
 
-        case operator
-        when "lt"
-          value < threshold.to_i
-        when "lte"
-          value <= threshold.to_i
-        when "eq"
-          value == threshold.to_i
-        when "gte"
-          value >= threshold.to_i
-        when "gt"
-          value > threshold.to_i
-        end
+        op = SurveyField::SHOW_IF_OPERATORS[operator]
+        return false unless op
+
+        value.public_send(op, threshold.to_i)
       end
 
       def extract_field(element, type, position)

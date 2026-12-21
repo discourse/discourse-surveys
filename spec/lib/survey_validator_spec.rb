@@ -47,10 +47,12 @@ describe DiscourseSurveys::SurveyValidator do
       expect(result).to be_truthy
     end
 
-    it "rejects forward references, invalid operators and unreachable thresholds" do
-      %w[later:lte:2 setup:unknown:1 setup:eq:6 setup:lt:1 setup:gt:5].each do |condition|
+    it "rejects forward references, non-numeric sources, invalid operators and unreachable thresholds" do
+      %w[later:lte:2 notes:lte:2 setup:unknown:1 setup:eq:6 setup:lt:1 setup:gt:5].each do |condition|
         result = validate(<<~MD)
           [survey name="test"]
+          [textarea key="notes" question="Notes"]
+          [/textarea]
           [star key="setup" question="Rate setup"]
           [/star]
           [textarea question="Why?" show-if="#{condition}"]

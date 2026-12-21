@@ -33,11 +33,11 @@ module PageObjects
       end
 
       def submit_button_disabled?
-        submit_button.disabled?
+        component.has_css?("button.submit-response[disabled]")
       end
 
       def submit_button_enabled?
-        !submit_button.disabled?
+        component.has_css?("button.submit-response:not([disabled])")
       end
 
       def submit
@@ -56,6 +56,9 @@ module PageObjects
       def has_field?(question_text)
         component.has_css?(".field-question", text: question_text)
       end
+
+      alias_method :has_question?, :has_field?
+      alias_method :has_no_question?, :has_no_field?
     end
 
     class SurveyField < PageObjects::Components::Base
