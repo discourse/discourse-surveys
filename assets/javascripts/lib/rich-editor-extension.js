@@ -96,7 +96,12 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
           return mounted.dom;
         },
         {
-          stopEvent: () => true,
+          stopEvent(event) {
+            if (event.type === "keydown" || event.type === "keyup") {
+              event.stopPropagation();
+            }
+            return true;
+          },
           ignoreSelection: true,
           destroy: () => mounted.destroy(),
         }

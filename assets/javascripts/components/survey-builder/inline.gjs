@@ -1,14 +1,11 @@
 import Component from "@glimmer/component";
 import { uniqueId } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import SurveyBuilderEditor, { SurveyBuilderSave } from "./editor";
 import { focusField } from "./question";
-
-const stopPropagation = (event) => event.stopPropagation();
 
 export default class InlineSurveyBuilder extends Component {
   @service composer;
@@ -37,8 +34,6 @@ export default class InlineSurveyBuilder extends Component {
       contenteditable="false"
       ...attributes
       {{didInsert this.setup}}
-      {{on "keydown" stopPropagation}}
-      {{on "keyup" stopPropagation}}
     >
       {{#let (uniqueId) @options.model as |formId model|}}
         <SurveyBuilderEditor id={{formId}} @model={{model}} />
