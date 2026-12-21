@@ -3,6 +3,9 @@
 class SurveyField < ActiveRecord::Base
   DEFAULT_NUMBER_MIN = 1
   DEFAULT_NUMBER_MAX = 10
+  STAR_MIN = 1
+  STAR_MAX = 5
+  SHOW_IF_OPERATORS = { "lt" => :<, "lte" => :<=, "eq" => :==, "gte" => :>=, "gt" => :> }.freeze
 
   has_many :survey_field_options, -> { order(:id) }, dependent: :destroy
   has_many :survey_responses, dependent: :destroy
@@ -29,6 +32,18 @@ class SurveyField < ActiveRecord::Base
     response_type == SurveyField.response_type[:number]
   end
 
+  def is_star?
+    response_type == SurveyField.response_type[:star]
+  end
+
+  def numeric_range
+    if is_star?
+      STAR_MIN..STAR_MAX
+    elsif is_number?
+      number_min..number_max
+    end
+  end
+
   def number_min
     min || DEFAULT_NUMBER_MIN
   end
@@ -52,6 +67,7 @@ end
 #  question_key      :string(64)
 #  response_required :boolean          default(TRUE), not null
 #  response_type     :integer          default(0), not null
+#  show_if           :string(100)
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  survey_id         :bigint

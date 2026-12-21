@@ -260,6 +260,39 @@ RSpec.describe "Survey Field Types" do
     end
   end
 
+  it "clears a follow-up when the rating changes and requires it only while visible" do
+    post = Fabricate(:post, user: admin, raw: <<~MD)
+      [survey name="setup"]
+      [star key="rating" question="Rate setup"]
+      [/star]
+      [textarea question="Why was your rating low?" show-if="rating:lte:2"]
+      [/textarea]
+      [/survey]
+    MD
+
+    visit post.url
+    rating = survey.field("Rate setup")
+    question = "Why was your rating low?"
+    expect(survey).to have_no_question(question)
+
+    rating.select_star_rating(2)
+    expect(survey).to have_question(question)
+    expect(survey).to be_submit_button_disabled
+    survey.field(question).fill_textarea("The invitation expired")
+    expect(survey).to be_submit_button_enabled
+
+    rating.select_star_rating(3)
+    expect(survey).to have_no_question(question)
+    rating.select_star_rating(1)
+    expect(survey).to have_question(question)
+    expect(survey).to be_submit_button_disabled
+
+    rating.select_star_rating(3)
+    survey.submit
+    expect(survey).to have_submitted_message
+    expect(SurveyResponse.pluck(:value)).to eq(["3"])
+  end
+
   describe "multiple star rating fields" do
     let(:post) { Fabricate(:post, user: admin, raw: <<~MD) }
           [survey name="multi-star-survey"]

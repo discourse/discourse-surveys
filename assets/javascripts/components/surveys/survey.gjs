@@ -10,6 +10,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { not } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
+import { SHOW_IF } from "../../lib/discourse-markdown/survey";
 import SurveyField from "./field";
 
 export default class Survey extends Component {
@@ -20,6 +21,31 @@ export default class Survey extends Component {
 
   response = trackedObject();
 
+  get visibleFields() {
+    const answers = new Map();
+    return this.survey.fields.filter((field) => {
+      if (field.show_if) {
+        const [key, operator, threshold] = field.show_if.split(":");
+        const compare = SHOW_IF[operator];
+        if (
+          !compare ||
+          !answers.has(key) ||
+          !compare(answers.get(key), Number(threshold))
+        ) {
+          return false;
+        }
+      }
+      const value = this.response[field.digest];
+      if (field.question_key && value != null) {
+        const numeric = Number(value);
+        if (Number.isFinite(numeric)) {
+          answers.set(field.question_key, numeric);
+        }
+      }
+      return true;
+    });
+  }
+
   get survey() {
     return this.args.post.surveys?.find((s) => s.name === this.args.surveyName);
   }
@@ -29,15 +55,11 @@ export default class Survey extends Component {
       return false;
     }
 
-    const requiredFields = [];
-    this.survey.fields.map((field) => {
-      if (field.response_required) {
-        requiredFields.push(field.digest);
-      }
-    });
-
     const respondedFields = Object.keys(this.response);
-    return requiredFields.every((i) => respondedFields.includes(i));
+    return this.visibleFields.every(
+      (field) =>
+        !field.response_required || respondedFields.includes(field.digest)
+    );
   }
 
   @action
@@ -91,6 +113,13 @@ export default class Survey extends Component {
     } else {
       response[fieldInfo.fieldId] = fieldInfo.value;
     }
+
+    const visible = new Set(this.visibleFields.map((field) => field.digest));
+    for (const digest of Object.keys(response)) {
+      if (!visible.has(digest)) {
+        delete response[digest];
+      }
+    }
   }
 
   @action
@@ -142,7 +171,7 @@ export default class Survey extends Component {
       {{/if}}
 
       <div class="survey-fields-container">
-        {{#each this.survey.fields as |field|}}
+        {{#each this.visibleFields as |field|}}
           <SurveyField
             @field={{field}}
             @response={{this.response}}

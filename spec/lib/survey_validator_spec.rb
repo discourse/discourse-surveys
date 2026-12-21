@@ -31,6 +31,43 @@ describe DiscourseSurveys::SurveyValidator do
     end
   end
 
+  describe "conditional questions" do
+    it "accepts inclusive comparisons at both ends of the scale" do
+      result = validate(<<~MD)
+        [survey]
+        [star key="setup" question="Rate setup"]
+        [/star]
+        [textarea question="What went wrong?" show-if="setup:lte:1"]
+        [/textarea]
+        [textarea question="What worked well?" show-if="setup:gte:5"]
+        [/textarea]
+        [/survey]
+      MD
+
+      expect(result).to be_truthy
+    end
+
+    it "rejects forward references, non-numeric sources, invalid operators and unreachable thresholds" do
+      %w[later:lte:2 notes:lte:2 setup:unknown:1 setup:eq:6 setup:lt:1 setup:gt:5].each do |condition|
+        result = validate(<<~MD)
+          [survey name="test"]
+          [textarea key="notes" question="Notes"]
+          [/textarea]
+          [star key="setup" question="Rate setup"]
+          [/star]
+          [textarea question="Why?" show-if="#{condition}"]
+          [/textarea]
+          [number key="later" question="Attempts"]
+          [/number]
+          [/survey]
+        MD
+
+        expect(result).to eq(false)
+        expect(post.errors[:base]).to include(I18n.t("survey.invalid_condition", question: "Why?"))
+      end
+    end
+  end
+
   describe "number field range validation" do
     it "accepts a sensible explicit range" do
       result = validate(<<~MD)
