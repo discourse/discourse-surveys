@@ -80,6 +80,9 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
             : selection;
           tr.setSelection(target).replaceSelectionWith(node);
         }
+      } else if (markup === "") {
+        pmHistory.closeHistory(tr);
+        tr.setSelection(active.selection).deleteSelection();
       } else {
         tr.setSelection(active.originalSelection);
       }

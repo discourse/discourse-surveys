@@ -45,6 +45,7 @@ const iconFor = (type) => QUESTION_TYPES[type].icon;
 
 export default class SurveyBuilderEditor extends Component {
   @service composer;
+  @service dialog;
 
   @tracked compact = false;
   @tracked previewing = false;
@@ -116,6 +117,21 @@ export default class SurveyBuilderEditor extends Component {
         message: i18n(`discourse_surveys.builder.problems.${code}`),
       })
     );
+  }
+
+  @action
+  deleteSurvey() {
+    this.dialog.deleteConfirm({
+      message: i18n(
+        this.answeredSurvey
+          ? "discourse_surveys.builder.confirm_delete_answered"
+          : "discourse_surveys.builder.confirm_delete"
+      ),
+      didConfirm: () => {
+        this.args.model.onSave("");
+        this.args.onSaved?.();
+      },
+    });
   }
 
   @action
@@ -236,6 +252,14 @@ const Body = <template>
 </template>;
 
 const Actions = <template>
+  {{#unless @model.isNew}}
+    <DButton
+      class="btn-transparent --danger survey-builder__delete"
+      @action={{@editor.deleteSurvey}}
+      @icon="trash-can"
+      @title="discourse_surveys.builder.delete_survey"
+    />
+  {{/unless}}
   {{#if @editor.compact}}
     <DButton
       class="btn-default survey-builder__toggle-preview"

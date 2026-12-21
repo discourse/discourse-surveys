@@ -76,6 +76,9 @@ RSpec.describe "Build survey" do
     expect(builder).to have_locked_question("questions.0")
     expect(builder).to have_locked_question("questions.0.followUps.0.question")
     expect(builder).to have_locked_question("questions.1")
+    builder.delete_survey
+    expect(dialog).to have_content(I18n.t("js.discourse_surveys.builder.confirm_delete_answered"))
+    dialog.click_no
     builder.fill_question("questions.0", "How easy was the setup?").save
 
     expect(builder).to have_block_question("How easy was the setup?")
@@ -131,6 +134,28 @@ RSpec.describe "Build survey" do
     expect(builder).to be_closed
     expect(builder).to have_no_block
     expect(composer.rich_editor).to have_text(introduction, exact: true)
+  end
+
+  it "confirms removal of a survey and lets the author undo it" do
+    sign_in(admin)
+    visit("/new-topic")
+    introduction = "Tell us about your experience with the new setup."
+    composer.rich_editor.send_keys(introduction, :enter)
+    builder.open_from_composer
+    builder.add_question("thumbs").fill_question("questions.0", "Was this useful?").save
+
+    builder.open_from_block.delete_survey
+    dialog.click_no
+    expect(builder).to be_inline
+    builder.delete_survey
+    dialog.click_danger
+
+    expect(builder).to be_closed
+    expect(builder).to have_no_block
+    expect(composer.rich_editor).to have_text(introduction, exact: true)
+
+    composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
+    expect(builder).to have_block_question("Was this useful?")
   end
 
   it "undoes an insertion in one step and keeps the introduction" do
@@ -200,6 +225,24 @@ RSpec.describe "Build survey" do
         [/thumbs]
         [/survey]
       MARKUP
+    end
+
+    it "removes only the survey markup" do
+      composer.fill_content(<<~MARKUP)
+        Before the survey
+
+        [survey]
+        [star question="How easy was setup?"]
+        [/star]
+        [/survey]
+
+        After the survey
+      MARKUP
+      builder.open_from_composer.delete_survey
+      dialog.click_danger
+
+      expect(builder).to be_closed
+      expect(composer).to have_value(/Before the survey\s+After the survey/)
     end
 
     it "tells an author why a hand-written survey does not open in the builder" do

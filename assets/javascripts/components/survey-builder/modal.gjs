@@ -8,7 +8,7 @@ import SurveyBuilderEditor from "./editor";
 
 /**
  * Opens the builder on the survey in `text`, or on a new survey when it has
- * none, and calls `onSave` with markup that was read back and verified.
+ * none, and calls `onSave` with verified markup or an empty string for removal.
  * `previous` is the block that markup replaces, or null for a new survey.
  *
  * @param {import("discourse/services/modal").default} modal

@@ -77,6 +77,10 @@ module PageObjects
         form.field("#{path}.type").has_value?(type)
       end
 
+      def delete_survey
+        find("#{BUILDER_SELECTOR} .survey-builder__delete").click
+      end
+
       def toggle_preview
         find("#{BUILDER_SELECTOR} .survey-builder__toggle-preview").click
         self

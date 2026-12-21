@@ -38,7 +38,7 @@ After installation, enable the plugin in your admin settings:
 4. Try the survey to check when each follow-up appears. In a narrow composer, select **Preview** to try it and **Edit** to return to your questions. When there’s room, the preview appears beside the questions. Preview answers are never saved.
 5. Select **Insert survey**.
 
-In the rich editor, the builder opens inside your post. Select **Insert survey** to turn the form into one survey block, or **Cancel** to leave the post unchanged. Finish or cancel the survey before posting. In the Markdown editor, the builder opens in a dialog and inserts markup.
+In the rich editor, the builder opens inside your post. Select **Insert survey** to turn the form into one survey block, or **Cancel** to leave the post unchanged. To delete an inserted survey, reopen it and click the trash icon in the footer. Saving the post removes the survey from the admin export list but keeps its responses in the database. Finish or cancel the survey before posting. In the Markdown editor, the builder opens in a dialog and inserts markup.
 
 ### Edit a survey
 

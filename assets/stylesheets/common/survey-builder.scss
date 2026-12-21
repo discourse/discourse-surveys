@@ -38,6 +38,20 @@
     border-top: 1px solid var(--primary-low);
   }
 
+  @container survey-builder (max-width: 26rem) {
+    &__actions {
+      gap: var(--space-1);
+
+      .btn {
+        padding-inline: var(--space-1);
+      }
+    }
+  }
+
+  &__delete {
+    margin-inline-end: auto;
+  }
+
   &__form {
     --survey-layout: compact;
 
