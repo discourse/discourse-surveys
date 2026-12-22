@@ -27,6 +27,7 @@ after_initialize do
   require_relative "app/models/survey_field"
   require_relative "app/models/survey_field_option"
   require_relative "app/models/survey_response"
+  require_relative "lib/discourse_surveys/respondents_query"
   require_relative "lib/discourse_surveys/csv_exporter"
   require_relative "lib/discourse_surveys/post_validator"
   require_relative "lib/discourse_surveys/helper"

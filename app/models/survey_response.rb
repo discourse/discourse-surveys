@@ -3,6 +3,7 @@
 class SurveyResponse < ActiveRecord::Base
   belongs_to :survey_field
   belongs_to :survey_field_option
+  belongs_to :user
 end
 
 # == Schema Information

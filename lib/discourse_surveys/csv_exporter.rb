@@ -4,15 +4,16 @@ require "csv"
 
 module DiscourseSurveys
   class CsvExporter
-    def initialize(survey)
+    def initialize(survey, query = RespondentsQuery.new(survey))
       @survey = survey
+      @query = query
     end
 
     def export
       fields = @survey.survey_fields.order(:position)
       field_ids = fields.map(&:id)
 
-      user_ids = SurveyResponse.where(survey_field_id: field_ids).distinct.pluck(:user_id)
+      user_ids = @query.submissions.keys
 
       return CSV.generate { |csv| csv << [I18n.t("survey.csv.no_responses")] } if user_ids.empty?
 
@@ -41,6 +42,7 @@ module DiscourseSurveys
       SurveyResponse
         .where(survey_field_id: field_ids, user_id: user_ids)
         .includes(:survey_field_option)
+        .order(:survey_field_option_id)
         .group_by(&:user_id)
         .each do |uid, user_responses|
           user_responses

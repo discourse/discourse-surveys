@@ -1,9 +1,17 @@
 import { concat, fn } from "@ember/helper";
+import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
-import DButton from "discourse/components/d-button";
+import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 import exportSurveyCsv from "discourse/plugins/discourse-surveys/admin/lib/export-survey-csv";
+
+function exportAndClose(surveyId, closeMenu) {
+  exportSurveyCsv(surveyId);
+  closeMenu();
+}
 
 const AdminSurveyList = <template>
   {{#if @surveys.length}}
@@ -28,9 +36,21 @@ const AdminSurveyList = <template>
       <tbody>
         {{#each @surveys as |survey|}}
           <tr class="d-table__row">
-            <td class="d-table__cell --overview">{{trustHTML
-                (if survey.title survey.title survey.name)
-              }}</td>
+            <td class="d-table__cell --overview">
+              {{#let
+                (trustHTML (if survey.title survey.title survey.name))
+                as |title|
+              }}
+                {{#if survey.response_count}}
+                  <LinkTo
+                    @model={{survey.id}}
+                    @route="adminPlugins.show.discourse-surveys-export.show"
+                  >{{title}}</LinkTo>
+                {{else}}
+                  {{title}}
+                {{/if}}
+              {{/let}}
+            </td>
             <td class="d-table__cell --detail --topic">
               <div class="d-table__mobile-label">{{i18n
                   "discourse_surveys.admin.topic"
@@ -54,19 +74,35 @@ const AdminSurveyList = <template>
             <td class="d-table__cell --controls">
               {{#if survey.response_count}}
                 <div class="d-table__cell-actions">
-                  <DButton
-                    @icon="eye"
-                    @label="discourse_surveys.admin.view_responses"
-                    @route="adminPlugins.show.discourse-surveys-export.show"
-                    @routeModels={{survey.id}}
-                    class="btn-default btn-small surveys-admin-view-responses"
-                  />
-                  <DButton
-                    @action={{fn exportSurveyCsv survey.id}}
-                    @icon="download"
-                    @label="discourse_surveys.admin.export_csv"
-                    class="btn-default btn-small"
-                  />
+                  <DMenu
+                    @icon="ellipsis-vertical"
+                    @identifier="survey-menu"
+                    @placement="bottom-end"
+                    @title={{i18n "more_options"}}
+                    @triggerClass="btn-default btn-small"
+                  >
+                    <:content as |menu|>
+                      <DDropdownMenu as |dropdown|>
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent surveys-admin-view-responses"
+                            @icon="eye"
+                            @label="discourse_surveys.admin.view_responses"
+                            @route="adminPlugins.show.discourse-surveys-export.show"
+                            @routeModels={{survey.id}}
+                          />
+                        </dropdown.item>
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent"
+                            @action={{fn exportAndClose survey.id menu.close}}
+                            @icon="download"
+                            @label="discourse_surveys.admin.export_csv"
+                          />
+                        </dropdown.item>
+                      </DDropdownMenu>
+                    </:content>
+                  </DMenu>
                 </div>
               {{/if}}
             </td>

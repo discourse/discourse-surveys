@@ -1,8 +1,7 @@
 import getURL from "discourse/lib/get-url";
 
-export default function exportSurveyCsv(surveyId) {
-  window.open(
-    getURL(`/admin/plugins/discourse-surveys/surveys/${surveyId}/export-csv`),
-    "_blank"
-  );
+export default function exportSurveyCsv(surveyId, filterParams = {}) {
+  const query = new URLSearchParams(filterParams).toString();
+  const path = `/admin/plugins/discourse-surveys/surveys/${surveyId}/export-csv`;
+  window.open(getURL(query ? `${path}?${query}` : path), "_blank");
 }

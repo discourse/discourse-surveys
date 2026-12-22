@@ -25,7 +25,7 @@ module DiscourseSurveys
 
       response_counts =
         SurveyResponse
-          .joins(:survey_field)
+          .joins(:survey_field, :user)
           .where(survey_fields: { survey_id: surveys.map(&:id) })
           .group("survey_fields.survey_id")
           .distinct
@@ -48,12 +48,14 @@ module DiscourseSurveys
 
     def responses
       survey =
-        Survey.includes({ post: :topic }, :survey_fields).find_by(id: params[:id]) ||
-          raise(Discourse::NotFound)
-      page = page_param
+        Survey.includes({ post: :topic }, survey_fields: :survey_field_options).find_by(
+          id: params[:id],
+        )
+      raise Discourse::NotFound if !survey
 
-      all_responses = SurveyResponse.where(survey_field_id: survey.survey_fields.map(&:id))
-      total_count = all_responses.distinct.count(:user_id)
+      page = page_param
+      query = respondents_query(survey)
+      matching_count = query.matching_count
 
       result = {
         survey:
@@ -62,20 +64,20 @@ module DiscourseSurveys
             AdminSurveyListSerializer,
             root: false,
             response_counts: {
-              survey.id => total_count,
+              survey.id => query.total_count,
             },
           ),
+        fields: serialize_data(survey.survey_fields, AdminSurveyFieldSerializer),
         responses:
-          serialize_data(
-            respondents_page(survey, all_responses, page),
-            AdminSurveyResponseSerializer,
-          ),
+          serialize_data(respondents_page(survey, query, page), AdminSurveyResponseSerializer),
+        matching_count: matching_count,
       }
 
-      if (page + 1) * PAGE_SIZE < total_count
+      if (page + 1) * PAGE_SIZE < matching_count
+        next_page = { page: page + 1, **filter_params }.to_query
         result[
           :load_more_responses
-        ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?page=#{page + 1}"
+        ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?#{next_page}"
       end
 
       render_json_dump(result)
@@ -85,7 +87,7 @@ module DiscourseSurveys
       survey = Survey.find_by(id: params[:id])
       raise Discourse::NotFound unless survey
 
-      csv_data = CsvExporter.new(survey).export
+      csv_data = CsvExporter.new(survey, respondents_query(survey)).export
       filename = "survey-#{survey.id}-#{survey.name}-#{Date.today}.csv"
 
       send_data csv_data,
@@ -100,29 +102,25 @@ module DiscourseSurveys
       [params[:page].to_i, 0].max
     end
 
-    def respondents_page(survey, all_responses, page)
-      submitted_at_by_user_id =
-        all_responses
-          .group(:user_id)
-          .order("MIN(survey_responses.created_at) DESC, survey_responses.user_id DESC")
-          .limit(PAGE_SIZE)
-          .offset(page * PAGE_SIZE)
-          .minimum(:created_at)
+    def filter_params
+      { respondent: params[:respondent], filters: params[:filters] }.compact_blank
+    end
 
-      user_ids = submitted_at_by_user_id.keys
-      users = User.where(id: user_ids).index_by(&:id)
+    def respondents_query(survey)
+      RespondentsQuery.new(survey, **filter_params)
+    end
+
+    def respondents_page(survey, query, page)
+      submissions = query.submissions(limit: PAGE_SIZE, offset: page * PAGE_SIZE)
+      users = User.where(id: submissions.keys).index_by(&:id)
       responses =
-        all_responses
-          .where(user_id: user_ids)
-          .includes(:survey_field_option)
-          .order(:id)
-          .group_by { |response| [response.user_id, response.survey_field_id] }
+        SurveyResponse
+          .where(survey_field_id: survey.survey_fields.map(&:id), user_id: submissions.keys)
+          .order(:survey_field_option_id)
+          .group_by(&:user_id)
 
-      submitted_at_by_user_id.filter_map do |user_id, submitted_at|
-        next unless user = users[user_id]
-
-        answers = survey.survey_fields.map { |field| [field, responses[[user_id, field.id]] || []] }
-        Respondent.new(user, submitted_at, answers)
+      submissions.map do |user_id, submitted_at|
+        Respondent.new(users[user_id], submitted_at, responses[user_id])
       end
     end
   end

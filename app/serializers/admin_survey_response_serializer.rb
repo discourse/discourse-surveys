@@ -5,14 +5,13 @@ class AdminSurveyResponseSerializer < ApplicationSerializer
 
   has_one :user, serializer: BasicUserSerializer, embed: :objects
 
+  # Keyed by field id: an array of option ids, or the submitted value.
   def answers
-    object.answers.map do |field, responses|
-      {
-        question: field.question,
-        type: SurveyField.response_type[field.response_type],
-        options: responses.filter_map { |response| response.survey_field_option&.html },
-        value: responses.first&.value,
-      }
-    end
+    object
+      .answers
+      .group_by(&:survey_field_id)
+      .transform_values do |responses|
+        responses.filter_map(&:survey_field_option_id).presence || responses.first.value
+      end
   end
 end

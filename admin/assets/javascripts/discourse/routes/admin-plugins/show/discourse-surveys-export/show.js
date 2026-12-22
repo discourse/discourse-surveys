@@ -2,9 +2,20 @@ import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class DiscourseSurveysExportShow extends DiscourseRoute {
-  model(params) {
-    return ajax(
-      `/admin/plugins/discourse-surveys/surveys/${params.id}/responses`
-    );
+  queryParams = {
+    respondent: { refreshModel: true, replace: true },
+    filters: { refreshModel: true },
+  };
+
+  model({ id, respondent, filters }) {
+    return ajax(`/admin/plugins/discourse-surveys/surveys/${id}/responses`, {
+      data: { respondent, filters },
+    });
+  }
+
+  resetController(controller, isExiting) {
+    if (isExiting) {
+      controller.setProperties({ respondent: null, filters: null });
+    }
   }
 }
