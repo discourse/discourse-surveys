@@ -14,10 +14,10 @@ const AdminSurveyResponse = <template>
   >
     <:body>
       <div class="survey-response-modal__header">
-        <DUserInfo @user={{@model.response.user}} />
+        <DUserInfo @user={{@model.response}} />
         <DRelativeDate @date={{@model.response.submitted_at}} />
       </div>
-      <dl class="survey-response-modal__answers">
+      <dl>
         {{#each @model.fields as |field|}}
           <dt>{{trustHTML field.question}}</dt>
           <dd>

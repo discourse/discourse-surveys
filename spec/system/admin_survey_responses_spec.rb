@@ -53,7 +53,7 @@ RSpec.describe "Admin survey responses" do
     find(".survey-responses-table__open", text: respondent.username).click
 
     within(".survey-response-modal") do
-      expect(all(".survey-answer__option").map(&:text)).to eq(%w[red blue])
+      expect(all(".survey-answer__options li").map(&:text)).to eq(%w[red blue])
       expect(page).to have_content("4 out of 5")
       expect(page).to have_content("Thumbs up")
       expect(page).to have_css(".survey-answer__none")
@@ -77,22 +77,32 @@ RSpec.describe "Admin survey responses" do
     visit "/admin/plugins/discourse-surveys/export/#{survey.id}"
     expect(page).to have_css(".survey-responses-table__open", count: 2)
 
-    find(".survey-filter-menu-trigger").click
-    form = PageObjects::Components::FormKit.new(".survey-filter-form")
-    form.field("field").select(star.id.to_s)
-    find(".survey-filter-form label", text: "2 out of 5").click
-    form.submit
+    filters = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+    filters.toggle_dropdown_filters
+    filters.select_dropdown_option("2 out of 5", dropdown_id: "question_#{star.id}")
 
     expect(page).to have_css(".survey-responses-table__open", count: 1, text: other.username)
     expect(page).to have_css(".survey-responses-count", text: "1 of 2 responses")
 
     page.refresh
-    expect(page).to have_css(".survey-active-filters__item", text: "2 out of 5")
+    expect(page).to have_css(".survey-responses-table__open", count: 1, text: other.username)
+    expect(filters).to have_dropdown_value("2 out of 5", dropdown_id: "question_#{star.id}")
 
-    find(".survey-responses-filters__search input").fill_in(with: respondent.username)
-    expect(page).to have_content(I18n.t("js.discourse_surveys.admin.no_matches"))
+    filters.type_in_search(respondent.username)
+    expect(filters).to have_no_results_message
 
-    find(".survey-active-filters__remove").click
-    expect(page).to have_css(".survey-responses-table__open", count: 1, text: respondent.username)
+    filters.click_reset_button
+    expect(page).to have_css(".survey-responses-table__open", count: 2)
+  end
+
+  it "shows the filters of a link followed from a post" do
+    star = survey.survey_fields.second
+    path = "/admin/plugins/discourse-surveys/export/#{survey.id}?question_#{star.id}=2"
+    visit Fabricate(:post, raw: "[Unhappy people](#{path})").url
+    click_link "Unhappy people"
+
+    filters = PageObjects::Components::DFilterControls.new(".d-filter-controls")
+    expect(filters).to have_dropdown_value("2 out of 5", dropdown_id: "question_#{star.id}")
+    expect(filters).to have_no_results_message
   end
 end

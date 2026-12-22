@@ -6,12 +6,11 @@ module DiscourseSurveys
 
     PAGE_SIZE = 50
 
-    Respondent = Struct.new(:user, :submitted_at, :answers) { include ActiveModel::Serialization }
-
     skip_before_action :check_xhr, only: [:export_csv]
 
     def index
-      page = page_param
+      page = params[:page].to_i
+      page = 0 if page < 0
 
       base_scope =
         Survey
@@ -25,7 +24,7 @@ module DiscourseSurveys
 
       response_counts =
         SurveyResponse
-          .joins(:survey_field, :user)
+          .joins(:survey_field)
           .where(survey_fields: { survey_id: surveys.map(&:id) })
           .group("survey_fields.survey_id")
           .distinct
@@ -53,9 +52,16 @@ module DiscourseSurveys
         )
       raise Discourse::NotFound if !survey
 
-      page = page_param
-      query = respondents_query(survey)
-      matching_count = query.matching_count
+      page = [params[:page].to_i, 0].max
+      respondents = respondents_to(survey)
+      matching = filter_respondents(respondents, survey)
+      matching_count = matching.count(:id)
+      users = matching.limit(PAGE_SIZE).offset(page * PAGE_SIZE).to_a
+      answers =
+        SurveyResponse
+          .where(survey_field: survey.survey_fields, user_id: users.map(&:id))
+          .order(:survey_field_option_id)
+          .group_by(&:user_id)
 
       result = {
         survey:
@@ -64,17 +70,16 @@ module DiscourseSurveys
             AdminSurveyListSerializer,
             root: false,
             response_counts: {
-              survey.id => query.total_count,
+              survey.id => respondents.count(:id),
             },
           ),
         fields: serialize_data(survey.survey_fields, AdminSurveyFieldSerializer),
-        responses:
-          serialize_data(respondents_page(survey, query, page), AdminSurveyResponseSerializer),
+        responses: serialize_data(users, AdminSurveyResponseSerializer, answers: answers),
         matching_count: matching_count,
       }
 
       if (page + 1) * PAGE_SIZE < matching_count
-        next_page = { page: page + 1, **filter_params }.to_query
+        next_page = request.query_parameters.merge(page: page + 1).to_query
         result[
           :load_more_responses
         ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?#{next_page}"
@@ -87,7 +92,7 @@ module DiscourseSurveys
       survey = Survey.find_by(id: params[:id])
       raise Discourse::NotFound unless survey
 
-      csv_data = CsvExporter.new(survey, respondents_query(survey)).export
+      csv_data = CsvExporter.new(survey).export
       filename = "survey-#{survey.id}-#{survey.name}-#{Date.today}.csv"
 
       send_data csv_data,
@@ -98,30 +103,36 @@ module DiscourseSurveys
 
     private
 
-    def page_param
-      [params[:page].to_i, 0].max
-    end
-
-    def filter_params
-      { respondent: params[:respondent], filters: params[:filters] }.compact_blank
-    end
-
-    def respondents_query(survey)
-      RespondentsQuery.new(survey, **filter_params)
-    end
-
-    def respondents_page(survey, query, page)
-      submissions = query.submissions(limit: PAGE_SIZE, offset: page * PAGE_SIZE)
-      users = User.where(id: submissions.keys).index_by(&:id)
-      responses =
+    def respondents_to(survey)
+      submissions =
         SurveyResponse
-          .where(survey_field_id: survey.survey_fields.map(&:id), user_id: submissions.keys)
-          .order(:survey_field_option_id)
-          .group_by(&:user_id)
+          .where(survey_field: survey.survey_fields)
+          .group(:user_id)
+          .select(:user_id, "MIN(created_at) AS submitted_at")
 
-      submissions.map do |user_id, submitted_at|
-        Respondent.new(users[user_id], submitted_at, responses[user_id])
+      User
+        .joins("JOIN (#{submissions.to_sql}) submissions ON submissions.user_id = users.id")
+        .select("users.*", "submissions.submitted_at")
+        .order("submissions.submitted_at DESC, users.id DESC")
+    end
+
+    def filter_respondents(respondents, survey)
+      username = params[:username].to_s
+      respondents = respondents.filter_by_username(username) if username.present?
+
+      survey.survey_fields.each do |field|
+        answer = params["question_#{field.id}"].to_s
+        next if answer.blank?
+
+        chosen =
+          SurveyResponse.where(survey_field: field).where(
+            "COALESCE(survey_field_option_id::text, value) = ?",
+            answer,
+          )
+        respondents = respondents.where(id: chosen.select(:user_id))
       end
+
+      respondents
     end
   end
 end

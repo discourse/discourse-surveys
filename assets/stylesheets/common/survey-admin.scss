@@ -33,46 +33,13 @@
     gap: var(--space-2);
   }
 
-  .survey-responses-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-
-    &__search {
-      flex: 0 1 20em;
-    }
-  }
-
-  .survey-active-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    margin: 0;
-    list-style: none;
-
-    &__item {
-      display: flex;
-      align-items: center;
-      gap: var(--space-1);
-      max-width: 100%;
-      padding-left: var(--space-2);
-      background: var(--primary-low);
-      border-radius: var(--d-border-radius);
-    }
-
-    &__question {
-      overflow: hidden;
-      max-width: 20em;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+  .d-filter-controls__dropdowns {
+    @include viewport.from(sm) {
+      grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
     }
   }
 
   .survey-responses-count {
-    margin: var(--space-3) 0;
     color: var(--primary-high);
   }
 
@@ -83,7 +50,6 @@
       overflow: auto;
       max-height: max(50dvh, calc(100dvh - var(--header-offset) - 8em));
       border: 1px solid var(--content-border-color);
-      border-radius: var(--d-border-radius);
 
       // As wide as the table, so the load-more sentinel stays in view when
       // scrolled sideways.
@@ -96,58 +62,41 @@
 
   .survey-responses-table {
     @include viewport.from(md) {
-      // collapsed borders scroll away from sticky cells
       margin: 0;
+
+      // collapsed borders scroll away from sticky cells
       border-collapse: separate;
       border-spacing: 0;
 
       th,
       td {
-        padding: var(--space-2) var(--space-3);
+        max-width: 24em;
+        min-width: 10em;
         border-bottom: 1px solid var(--content-border-color);
-        text-align: left;
         vertical-align: top;
       }
 
-      tbody tr:last-child > * {
-        border-bottom: 0;
-      }
-
-      thead th {
-        position: sticky;
-        z-index: 1;
-        top: 0;
-        min-width: 10em;
-        max-width: 14em;
-        background: var(--primary-very-low);
-        font-weight: bold;
-        vertical-align: bottom;
-
-        &.--checkbox {
-          min-width: 14em;
-        }
-
-        &.--textarea {
-          min-width: 20em;
-          max-width: 26em;
-        }
-      }
-
+      thead th,
       .--respondent {
         position: sticky;
         z-index: 1;
-        left: 0;
-        min-width: 12em;
-        border-right: 1px solid var(--content-border-color);
         background: var(--secondary);
 
-        // otherwise the background covers the border of the row above
+        // otherwise the background covers the neighbouring border
         background-clip: padding-box;
+      }
+
+      thead th {
+        top: 0;
+      }
+
+      .--respondent {
+        left: 0;
+        border-right: 1px solid var(--content-border-color);
       }
 
       thead .--respondent {
         z-index: 2;
-        background-color: var(--primary-very-low);
       }
     }
 
@@ -168,27 +117,19 @@
     }
 
     &__question,
-    &__answer .survey-answer__text {
+    &__answer {
       display: -webkit-box;
       overflow: hidden;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
     }
 
-    &__answer {
-      max-width: 26em;
-      overflow-wrap: anywhere;
+    &__answer .survey-answer__options li {
+      display: inline;
 
-      .survey-answer__options {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
-      }
-
-      .survey-answer__option {
-        padding: 0 var(--space-2);
-        background: var(--primary-low);
-        border-radius: var(--d-border-radius);
+      &:not(:last-child)::after {
+        content: ", ";
       }
     }
 
@@ -211,21 +152,9 @@
     list-style: none;
   }
 
-  &__more,
   &__none {
     color: var(--primary-medium);
   }
-
-  &__text {
-    overflow-wrap: anywhere;
-  }
-}
-
-.survey-filter-form {
-  box-sizing: border-box;
-  width: 22em;
-  max-width: 100%;
-  padding: var(--space-3);
 }
 
 .survey-response-modal {
@@ -233,23 +162,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-
-    .user-info {
-      margin-bottom: 0;
-    }
   }
 
-  &__answers {
-    margin: var(--space-4) 0 0;
+  dt {
+    font-weight: bold;
+  }
 
-    dt {
-      font-weight: bold;
-    }
-
-    dd {
-      margin: var(--space-1) 0 var(--space-4);
-    }
+  dd {
+    margin: var(--space-1) 0 var(--space-4);
+    overflow-wrap: anywhere;
   }
 
   .survey-answer__text {

@@ -7,15 +7,10 @@ class AdminSurveyListSerializer < ApplicationSerializer
              :active,
              :created_at,
              :post_id,
-             :post_url,
              :topic_title,
              :topic_id,
              :field_count,
              :response_count
-
-  def post_url
-    object.post&.url
-  end
 
   def topic_title
     object.post&.topic&.title
