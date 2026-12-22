@@ -162,7 +162,11 @@
   }
 
   &__requirement {
-    font-weight: bold;
+    font-weight: 600;
+
+    &[aria-pressed="false"] {
+      --d-button-default-text-color: var(--primary-high);
+    }
   }
 
   &__choice {

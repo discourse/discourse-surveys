@@ -45,7 +45,9 @@ RSpec.describe "Survey plugin UI" do
     visit post.url
 
     expect(page).to have_css(".survey-title", text: "Awesome Survey")
-    expect(page).to have_css("button.submit-response[disabled]")
+    find("button.submit-response").click
+    expect(page).to have_css(".survey-field.--invalid .survey-field__error")
+    expect(SurveyResponse.count).to eq(0)
 
     expect(page).to have_css(".field-question", text: "Rate survey\u2019s quality from 1 to 10:")
 

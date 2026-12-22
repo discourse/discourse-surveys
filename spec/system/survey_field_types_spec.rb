@@ -277,15 +277,20 @@ RSpec.describe "Survey Field Types" do
 
     rating.select_star_rating(2)
     expect(survey).to have_question(question)
-    expect(survey).to be_submit_button_disabled
+    survey.submit
+    expect(survey.field(question)).to have_error
+    expect(survey).to have_no_submitted_message
     survey.field(question).fill_textarea("The invitation expired")
+    expect(survey.field(question)).to have_no_error
     expect(survey).to be_submit_button_enabled
 
     rating.select_star_rating(3)
     expect(survey).to have_no_question(question)
     rating.select_star_rating(1)
     expect(survey).to have_question(question)
-    expect(survey).to be_submit_button_disabled
+    survey.submit
+    expect(survey.field(question)).to have_error
+    expect(survey).to have_no_submitted_message
 
     rating.select_star_rating(3)
     survey.submit

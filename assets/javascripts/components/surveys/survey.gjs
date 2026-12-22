@@ -1,8 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { trackedObject } from "@ember/reactive/collections";
+import { trackedObject, trackedSet } from "@ember/reactive/collections";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import DButton from "discourse/components/d-button";
 import concatClass from "discourse/helpers/concat-class";
 import icon from "discourse/helpers/d-icon";
@@ -13,6 +14,8 @@ import { i18n } from "discourse-i18n";
 import { SHOW_IF } from "../../lib/discourse-markdown/survey";
 import SurveyField from "./field";
 
+const setHas = (set, value) => set.has(value);
+
 export default class Survey extends Component {
   @service currentUser;
 
@@ -20,6 +23,15 @@ export default class Survey extends Component {
   @tracked submitted = false;
 
   response = trackedObject();
+  invalidFields = trackedSet();
+  registerContainer = modifier((element) => {
+    this.#fieldsContainer = element;
+    return () => {
+      this.#fieldsContainer = null;
+    };
+  });
+
+  #fieldsContainer;
 
   get visibleFields() {
     const answers = new Map();
@@ -50,19 +62,18 @@ export default class Survey extends Component {
     return this.args.post.surveys?.find((s) => s.name === this.args.surveyName);
   }
 
-  get canSubmitResponse() {
-    if (
-      this.loading ||
-      this.args.preview ||
-      Object.values(this.response).includes(null)
-    ) {
-      return false;
-    }
+  get hasInvalidNumber() {
+    return Object.values(this.response).includes(null);
+  }
 
-    const respondedFields = Object.keys(this.response);
-    return this.visibleFields.every(
+  get submitDisabled() {
+    return this.loading || this.args.preview || this.hasInvalidNumber;
+  }
+
+  get missingRequiredFields() {
+    return this.visibleFields.filter(
       (field) =>
-        !field.response_required || respondedFields.includes(field.digest)
+        field.response_required && !Object.hasOwn(this.response, field.digest)
     );
   }
 
@@ -102,6 +113,10 @@ export default class Survey extends Component {
     } else {
       response[optionInfo.fieldId] = [optionInfo.option.digest];
     }
+
+    if (Object.hasOwn(response, optionInfo.fieldId)) {
+      this.invalidFields.delete(optionInfo.fieldId);
+    }
   }
 
   @action
@@ -111,11 +126,14 @@ export default class Survey extends Component {
     }
 
     const response = this.response;
-    // delete empty string
-    if (fieldInfo.value === "") {
+    // delete empty or whitespace-only string
+    if (typeof fieldInfo.value === "string" && fieldInfo.value.trim() === "") {
       delete response[fieldInfo.fieldId];
     } else {
       response[fieldInfo.fieldId] = fieldInfo.value;
+      if (fieldInfo.value !== null) {
+        this.invalidFields.delete(fieldInfo.fieldId);
+      }
     }
 
     const visible = new Set(this.visibleFields.map((field) => field.digest));
@@ -124,17 +142,44 @@ export default class Survey extends Component {
         delete response[digest];
       }
     }
+    for (const digest of [...this.invalidFields]) {
+      if (!visible.has(digest)) {
+        this.invalidFields.delete(digest);
+      }
+    }
   }
 
   @action
   submitResponse() {
-    if (!this.canSubmitResponse) {
+    if (this.submitDisabled) {
       return;
     }
     if (!this.currentUser) {
       return this.args.showLogin();
     }
 
+    const missing = this.missingRequiredFields;
+    if (missing.length > 0) {
+      this.invalidFields.clear();
+      for (const field of missing) {
+        this.invalidFields.add(field.digest);
+      }
+      const firstField = this.#fieldsContainer?.querySelector(
+        `[data-survey-field-id="${CSS.escape(missing[0].digest)}"]`
+      );
+      firstField?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const control = firstField?.querySelector(
+        'textarea, select, input[type="number"]'
+      );
+      if (control) {
+        control.focus({ preventScroll: true });
+      } else {
+        firstField?.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    this.invalidFields.clear();
     this.loading = true;
 
     return ajax("/surveys/submit-response", {
@@ -174,10 +219,11 @@ export default class Survey extends Component {
         </div>
       {{/if}}
 
-      <div class="survey-fields-container">
+      <div class="survey-fields-container" {{this.registerContainer}}>
         {{#each this.visibleFields as |field|}}
           <SurveyField
             @field={{field}}
+            @invalid={{setHas this.invalidFields field.digest}}
             @response={{this.response}}
             @postId={{@post.id}}
             @toggleOption={{this.toggleOption}}
@@ -190,11 +236,11 @@ export default class Survey extends Component {
         <DButton
           class={{concatClass
             "submit-response"
-            (if this.canSubmitResponse "btn-primary" "btn-default")
+            (if this.submitDisabled "btn-default" "btn-primary")
           }}
           @label="discourse_surveys.submit_response.label"
           @title="discourse_surveys.submit_response.title"
-          disabled={{not this.canSubmitResponse}}
+          disabled={{this.submitDisabled}}
           @action={{this.submitResponse}}
         />
       </div>

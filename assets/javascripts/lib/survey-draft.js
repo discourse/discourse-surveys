@@ -80,7 +80,9 @@ export function newQuestion(type) {
  * @returns {FollowUp}
  */
 export function newFollowUp(source) {
-  const { min, max } = scaleOf(source);
+  const range = scaleOf(source);
+  const { min, max } =
+    range && validRange(range) ? range : QUESTION_TYPES[source.type].scale;
 
   return {
     when: { op: "lte", value: min + Math.floor((max - min) / 3) },
@@ -137,7 +139,7 @@ export function ruleBounds(source, op) {
 export function withOperator(rule, op, source) {
   const bounds = ruleBounds(source, op);
 
-  if (!bounds || rule.value === null) {
+  if (!bounds || !Number.isInteger(rule.value)) {
     return { ...rule, op };
   }
 

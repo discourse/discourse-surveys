@@ -1,9 +1,11 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
+import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES, SHOW_IF } from "../../lib/discourse-markdown/survey";
 import { ruleBounds, withOperator } from "../../lib/survey-draft";
+import { blurOnWheel } from "./question";
 
 const OPERATORS = Object.keys(SHOW_IF);
 
@@ -90,6 +92,7 @@ export default class SurveyBuilderRule extends Component {
             max={{this.bounds.max}}
             min={{this.bounds.min}}
             step="1"
+            {{on "wheel" blurOnWheel}}
           />
         </@fields.Field>
       {{else}}

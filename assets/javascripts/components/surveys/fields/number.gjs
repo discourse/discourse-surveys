@@ -1,10 +1,12 @@
 import Component from "@glimmer/component";
-import { fn, hash } from "@ember/helper";
+import { concat, fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import icon from "discourse/helpers/d-icon";
 import { bind } from "discourse/lib/decorators";
+import { or } from "discourse/truth-helpers";
 import DInputTip from "discourse/ui-kit/d-input-tip";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import { QUESTION_TYPES } from "../../../lib/discourse-markdown/survey";
 
@@ -49,6 +51,13 @@ export default class SurveyNumber extends Component {
   }
 
   @action
+  blurOnWheel(event) {
+    if (document.activeElement === event.currentTarget) {
+      event.currentTarget.blur();
+    }
+  }
+
+  @action
   toggle(value) {
     this.args.toggleValue({
       fieldId: this.args.field.digest,
@@ -66,8 +75,11 @@ export default class SurveyNumber extends Component {
   <template>
     {{#if this.useInput}}
       <input
-        aria-describedby="survey-range-{{@postId}}-{{@field.digest}}"
-        aria-invalid={{this.invalid}}
+        aria-describedby={{dConcatClass
+          (concat "survey-range-" @postId "-" @field.digest)
+          @errorId
+        }}
+        aria-invalid={{if (or this.invalid @invalid) "true"}}
         aria-labelledby="survey-question-{{@postId}}-{{@field.digest}}"
         max={{this.max}}
         min={{this.min}}
@@ -75,6 +87,7 @@ export default class SurveyNumber extends Component {
         step="1"
         type="number"
         {{on "input" this.changed}}
+        {{on "wheel" this.blurOnWheel}}
       />
       <div id="survey-range-{{@postId}}-{{@field.digest}}">
         {{#let

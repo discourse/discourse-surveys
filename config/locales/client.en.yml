@@ -8,10 +8,11 @@ en:
       user_responded: "You have already taken this survey."
       number_range: "Enter a whole number between %{min} and %{max}."
       field_required: "Required"
+      field_required_error: "This question requires an answer."
       builder:
         title: "Build survey"
         edit: "Edit survey"
-        insert: "Insert survey"
+        insert: "Create survey"
         update: "Update survey"
         delete_survey: "Delete survey"
         confirm_delete: "Remove the entire survey from this post?"
@@ -61,7 +62,7 @@ en:
           radio: "Single choice"
           checkbox: "Multiple choice"
           dropdown: "Dropdown"
-          textarea: "Long text answer"
+          textarea: "Text answer"
           thumbs: "Thumbs up or down"
         preview:
           title: "Preview"

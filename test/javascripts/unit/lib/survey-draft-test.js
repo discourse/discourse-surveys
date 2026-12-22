@@ -32,6 +32,16 @@ module("Unit | Lib | survey-draft", function () {
       { op: "lte", value: 3 },
       "the threshold follows the range of a number question"
     );
+    assert.deepEqual(
+      newFollowUp(question("number", { min: 1.5, max: 10 })).when,
+      { op: "lte", value: 4 },
+      "a fractional minimum falls back to the default scale"
+    );
+    assert.deepEqual(
+      newFollowUp(question("number", { min: 50, max: 10 })).when,
+      { op: "lte", value: 4 },
+      "a reversed range falls back to the default scale"
+    );
   });
 
   test("rules only offer thresholds an answer can meet", function (assert) {
@@ -57,6 +67,11 @@ module("Unit | Lib | survey-draft", function () {
       withOperator({ op: "lte", value: 1 }, "lt", star),
       { op: "lt", value: 2 },
       "a new operator moves a threshold it cannot use"
+    );
+    assert.deepEqual(
+      withOperator({ op: "lte", value: 0.5 }, "gt", star),
+      { op: "gt", value: 0.5 },
+      "a non-integer threshold is left for validation instead of clamped"
     );
   });
 

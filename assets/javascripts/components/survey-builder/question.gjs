@@ -23,6 +23,12 @@ const newChoice = () => "";
 const choiceLabel = (choice) =>
   choice || i18n("discourse_surveys.builder.untitled_choice");
 
+export function blurOnWheel(event) {
+  if (document.activeElement === event.currentTarget) {
+    event.currentTarget.blur();
+  }
+}
+
 /**
  * Moves the focus to a field the form is about to render.
  *
@@ -343,7 +349,10 @@ export default class SurveyBuilderQuestion extends Component {
             @type="input-number"
             as |field|
           >
-            <field.Control placeholder={{this.type.scale.min}} />
+            <field.Control
+              placeholder={{this.type.scale.min}}
+              {{on "wheel" blurOnWheel}}
+            />
           </@fields.Field>
 
           <@fields.Field
@@ -353,7 +362,10 @@ export default class SurveyBuilderQuestion extends Component {
             @type="input-number"
             as |field|
           >
-            <field.Control placeholder={{this.type.scale.max}} />
+            <field.Control
+              placeholder={{this.type.scale.max}}
+              {{on "wheel" blurOnWheel}}
+            />
           </@fields.Field>
         </div>
       {{/if}}
