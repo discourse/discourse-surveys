@@ -1,24 +1,179 @@
+@use "lib/viewport";
+
 .discourse-surveys-admin {
   .surveys-admin-table {
-    table-layout: fixed;
+    @include viewport.from(md) {
+      table-layout: fixed;
 
-    .d-table__header-cell,
-    .d-table__cell {
-      &.--overview {
-        width: 25%;
-      }
+      .d-table__header-cell,
+      .d-table__cell {
+        &.--overview {
+          width: 30%;
+        }
 
-      &.--detail {
-        width: 8%;
-      }
+        &.--detail {
+          width: 10%;
+        }
 
-      &.--topic {
-        width: auto;
-      }
+        &.--topic {
+          width: auto;
+        }
 
-      &.--controls {
-        width: 12%;
+        &.--controls {
+          width: 4em;
+        }
       }
     }
+  }
+
+  .survey-responses-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .d-filter-controls__dropdowns {
+    @include viewport.from(sm) {
+      grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+    }
+  }
+
+  .survey-responses-count {
+    color: var(--primary-high);
+  }
+
+  // Bounded height keeps the horizontal scrollbar on screen and gives the
+  // sticky header something to stick to.
+  .survey-responses-scroll {
+    @include viewport.from(md) {
+      overflow: auto;
+      max-height: max(50dvh, calc(100dvh - var(--header-offset) - 8em));
+      border: 1px solid var(--content-border-color);
+
+      // As wide as the table, so the load-more sentinel stays in view when
+      // scrolled sideways.
+      &__content {
+        width: max-content;
+        min-width: 100%;
+      }
+    }
+  }
+
+  .survey-responses-table {
+    @include viewport.from(md) {
+      margin: 0;
+
+      // collapsed borders scroll away from sticky cells
+      border-collapse: separate;
+      border-spacing: 0;
+
+      th,
+      td {
+        max-width: 24em;
+        min-width: 10em;
+        border-bottom: 1px solid var(--content-border-color);
+        vertical-align: top;
+      }
+
+      thead th,
+      .--respondent {
+        position: sticky;
+        z-index: 1;
+        background: var(--secondary);
+
+        // otherwise the background covers the neighbouring border
+        background-clip: padding-box;
+      }
+
+      thead th {
+        top: 0;
+      }
+
+      .--respondent {
+        left: 0;
+        border-right: 1px solid var(--content-border-color);
+      }
+
+      thead .--respondent {
+        z-index: 2;
+      }
+    }
+
+    @include viewport.until(md) {
+      // the full response is one tap away
+      .d-table__cell:nth-child(n + 4) {
+        display: none;
+      }
+
+      .d-table__cell.--detail {
+        gap: var(--space-4);
+      }
+    }
+
+    tbody .--respondent {
+      font-weight: normal;
+      text-align: left;
+    }
+
+    &__question,
+    &__answer {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
+    }
+
+    &__answer .survey-answer__options li {
+      display: inline;
+
+      &:not(:last-child)::after {
+        content: ", ";
+      }
+    }
+
+    &__respondent {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    &__date {
+      color: var(--primary-medium);
+      font-size: var(--font-down-1);
+    }
+  }
+}
+
+.survey-answer {
+  &__options {
+    margin: 0;
+    list-style: none;
+  }
+
+  &__none {
+    color: var(--primary-medium);
+  }
+}
+
+.survey-response-modal {
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  dt {
+    font-weight: bold;
+  }
+
+  dd {
+    margin: var(--space-1) 0 var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .survey-answer__text {
+    white-space: pre-wrap;
   }
 }

@@ -131,6 +131,117 @@ RSpec.describe DiscourseSurveys::AdminSurveysController do
     end
   end
 
+  describe "#responses" do
+    fab!(:alice) { Fabricate(:user, username: "alice") }
+    fab!(:bob) { Fabricate(:user, username: "bob") }
+
+    let(:survey) { create_survey.call(Fabricate(:post, user: admin), <<~MD) }
+        [survey name="full" title="Team survey"]
+        [checkbox question="Favorite **colors**:"]
+        - Red
+        - Blue
+        - Green
+        [/checkbox]
+        [thumbs question="Happy?"]
+        [/thumbs]
+        [textarea question="Comments:" required="false"]
+        [/textarea]
+        [/survey]
+      MD
+    let(:colors) { survey.survey_fields[0] }
+    let(:happy) { survey.survey_fields[1] }
+    let(:comments) { survey.survey_fields[2] }
+    let(:red) { colors.survey_field_options[0].id }
+    let(:blue) { colors.survey_field_options[1].id }
+    let(:green) { colors.survey_field_options[2].id }
+
+    before do
+      freeze_time(2.days.ago) do
+        # inserted out of order on purpose
+        respond(alice, [green, red], "+1", "Great!")
+      end
+      respond(bob, [blue], "+1", "")
+    end
+
+    def respond(user, option_ids, thumb, comment)
+      option_ids.each do |id|
+        SurveyResponse.create!(user_id: user.id, survey_field: colors, survey_field_option_id: id)
+      end
+      SurveyResponse.create!(user_id: user.id, survey_field: happy, value: thumb)
+      SurveyResponse.create!(user_id: user.id, survey_field: comments, value: comment)
+    end
+
+    def get_responses(params = {})
+      get "/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses.json", params: params
+    end
+
+    def usernames
+      response.parsed_body["responses"].map { |r| r["username"] }
+    end
+
+    it "is not available to moderators" do
+      sign_in(Fabricate(:moderator))
+      get_responses
+      expect(response.status).to eq(403)
+    end
+
+    context "when logged in as admin" do
+      before { sign_in(admin) }
+
+      it "returns 404 for an unknown survey" do
+        get "/admin/plugins/discourse-surveys/surveys/-1/responses.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "lists respondents newest first, with answers in survey order and no emails" do
+        get_responses
+
+        expect(response.status).to eq(200)
+        expect(usernames).to eq(%w[bob alice])
+        expect(response.parsed_body["survey"]).to include("response_count" => 2)
+        expect(response.parsed_body["fields"].first).to include(
+          "type" => "checkbox",
+          "question_text" => "Favorite colors:",
+        )
+        expect(response.parsed_body["responses"].last["answers"]).to eq(
+          colors.id.to_s => [red, green],
+          happy.id.to_s => "+1",
+          comments.id.to_s => "Great!",
+        )
+        expect(response.body).not_to include(alice.email)
+      end
+
+      it "filters by username and by answers" do
+        get_responses(username: "ALI")
+        expect(usernames).to eq(%w[alice])
+        expect(response.parsed_body["matching_count"]).to eq(1)
+        expect(response.parsed_body["survey"]["response_count"]).to eq(2)
+
+        get_responses("question_#{colors.id}" => red)
+        expect(usernames).to eq(%w[alice])
+        expect(response.parsed_body["responses"].first["answers"].size).to eq(3)
+
+        get_responses("question_#{happy.id}" => "+1")
+        expect(usernames).to eq(%w[bob alice])
+
+        get_responses("question_#{colors.id}" => blue, "question_#{happy.id}" => "-1")
+        expect(usernames).to eq([])
+      end
+
+      it "keeps the filters when loading more" do
+        stub_const(DiscourseSurveys::AdminSurveysController, "PAGE_SIZE", 1) do
+          respond(user, [red], "-1", "")
+          get_responses("question_#{happy.id}" => "+1")
+          expect(usernames).to eq(%w[bob])
+
+          get response.parsed_body["load_more_responses"], as: :json
+          expect(usernames).to eq(%w[alice])
+          expect(response.parsed_body["load_more_responses"]).to be_nil
+        end
+      end
+    end
+  end
+
   describe "#export_csv" do
     context "when not logged in" do
       it "returns 404" do
