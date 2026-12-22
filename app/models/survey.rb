@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Survey < ActiveRecord::Base
-  belongs_to :post, -> { unscope(:where) }
+  belongs_to :post, -> { with_deleted }
   has_many :survey_fields, dependent: :destroy
   has_many :survey_responses, through: :survey_fields
 
