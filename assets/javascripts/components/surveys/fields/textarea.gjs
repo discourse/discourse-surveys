@@ -14,7 +14,12 @@ export default class SurveyTextarea extends Component {
 
   <template>
     <span>
-      <textarea {{on "input" this.changed}}></textarea>
+      <textarea
+        aria-describedby={{@errorId}}
+        aria-invalid={{if @invalid "true"}}
+        aria-labelledby="survey-question-{{@postId}}-{{@field.digest}}"
+        {{on "input" this.changed}}
+      ></textarea>
     </span>
   </template>
 }

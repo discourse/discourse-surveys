@@ -10,6 +10,7 @@ enabled_site_setting :surveys_enabled
 
 register_asset "stylesheets/common/survey.scss"
 register_asset "stylesheets/common/survey-admin.scss"
+register_asset "stylesheets/common/survey-builder.scss"
 
 register_svg_icon "far-circle-check"
 register_svg_icon "far-circle"
@@ -112,7 +113,14 @@ after_initialize do
     :surveys,
     respect_plugin_enabled: true,
     include_condition: -> { scope.can_see_post?(object) && preloaded_surveys.present? },
-  ) { preloaded_surveys.map { |s| SurveySerializer.new(s, root: false, scope: self.scope) } }
+  ) do
+    editing = include_raw? && can_edit
+    preloaded_surveys.map do |survey|
+      SurveySerializer.new(survey, root: false, scope: scope, editing: editing)
+    end
+  end
+
+  add_to_serializer(:current_user, :can_create_survey) { DiscourseSurveys.can_create?(object) }
 
   # Remove surveys from topic excerpts
   on(:reduce_excerpt) { |doc, post| doc.css(".survey").remove }

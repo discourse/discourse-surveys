@@ -20,17 +20,25 @@ RSpec.describe "Survey Validation" do
           [/survey]
         MD
 
-    it "disables submit button when required fields are not filled" do
+    it "highlights unanswered required fields on submit" do
       visit post.url
 
-      expect(survey.submit_button_disabled?).to eq(true)
+      survey.submit
+
+      expect(survey.field("Required question:")).to have_error
+      expect(survey.field("Optional question:")).to have_no_error
+      expect(SurveyResponse.count).to eq(0)
     end
 
-    it "enables submit button when all required fields are filled" do
+    it "clears the error when required fields are filled" do
       visit post.url
+
+      survey.submit
+      expect(survey.field("Required question:")).to have_error
 
       survey.field("Required question:").select_radio_option("Option 1")
 
+      expect(survey.field("Required question:")).to have_no_error
       expect(survey.submit_button_enabled?).to eq(true)
     end
 
@@ -73,15 +81,22 @@ RSpec.describe "Survey Validation" do
     it "requires all required fields to be filled" do
       visit post.url
 
-      expect(survey.submit_button_disabled?).to eq(true)
+      survey.submit
+      expect(survey.field("First required:")).to have_error
+      expect(survey.field("Second required:")).to have_error
+      expect(survey.field("Third required:")).to have_error
+      expect(SurveyResponse.count).to eq(0)
 
       survey.field("First required:").select_radio_option("A")
-      expect(survey.submit_button_disabled?).to eq(true)
+      expect(survey.field("First required:")).to have_no_error
+      expect(survey.field("Second required:")).to have_error
 
       survey.field("Second required:").select_checkbox_option("X")
-      expect(survey.submit_button_disabled?).to eq(true)
+      expect(survey.field("Second required:")).to have_no_error
+      expect(survey.field("Third required:")).to have_error
 
       survey.field("Third required:").select_number(5)
+      expect(survey.field("Third required:")).to have_no_error
       expect(survey.submit_button_enabled?).to eq(true)
     end
 
