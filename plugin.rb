@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # name: discourse-surveys
-# about: Discourse plugin to create surveys.
+# about: Create surveys directly in Discourse posts to ask your members for information or feedback. Surveys support a variety of question types such as radio buttons, checkboxes, star ratings, and more and you can use conditional logic to customize the survey based on a member’s responses.
+# meta_topic_id: 308679
 # version: 0.1
 # authors: Arpit Jalan
 # url: https://github.com/discourse-org/discourse-surveys
