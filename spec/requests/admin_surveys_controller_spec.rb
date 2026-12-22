@@ -131,6 +131,98 @@ RSpec.describe DiscourseSurveys::AdminSurveysController do
     end
   end
 
+  describe "#responses" do
+    fab!(:post_record) { Fabricate(:post, user: admin) }
+
+    let(:survey) { create_survey.call(post_record, <<~MD) }
+        [survey name="full" title="Team survey"]
+        [checkbox question="Favorite colors:"]
+        - Red
+        - Blue
+        - Green
+        [/checkbox]
+        [textarea question="Comments:" required="false"]
+        [/textarea]
+        [/survey]
+      MD
+    let(:color_field) { survey.survey_fields.first }
+    let(:comment_field) { survey.survey_fields.second }
+
+    def respond(user, colors:, comment:)
+      digests =
+        color_field.survey_field_options.select { |o| colors.include?(o.html) }.map(&:digest)
+      DiscourseSurveys::Helper.submit_response(
+        post_record.id,
+        survey.name,
+        { color_field.digest => digests, comment_field.digest => comment },
+        user,
+      )
+    end
+
+    it "is not available to regular users" do
+      sign_in(user)
+      get "/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses.json"
+      expect(response.status).to eq(404)
+    end
+
+    it "is not available to moderators" do
+      sign_in(Fabricate(:moderator))
+      get "/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses.json"
+      expect(response.status).to eq(403)
+    end
+
+    context "when logged in as admin" do
+      before { sign_in(admin) }
+
+      it "returns 404 for an unknown survey" do
+        get "/admin/plugins/discourse-surveys/surveys/-1/responses.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "groups answers by respondent, newest first, without exposing emails" do
+        other_user = Fabricate(:user)
+        freeze_time(2.days.ago) { respond(user, colors: %w[Red Green], comment: "Great!") }
+        respond(other_user, colors: %w[Blue], comment: "")
+
+        get "/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses.json"
+
+        expect(response.status).to eq(200)
+        body = response.parsed_body
+        expect(body["survey"]).to include("title" => "Team survey", "response_count" => 2)
+        expect(body["load_more_responses"]).to be_nil
+        expect(body["responses"].map { |r| r["user"]["username"] }).to eq(
+          [other_user.username, user.username],
+        )
+        expect(body["responses"].last["answers"]).to match(
+          [
+            a_hash_including("type" => "checkbox", "options" => %w[Red Green]),
+            a_hash_including("type" => "textarea", "options" => [], "value" => "Great!"),
+          ],
+        )
+        expect(response.body).not_to include(user.email)
+      end
+
+      it "paginates by respondent" do
+        stub_const(DiscourseSurveys::AdminSurveysController, "PAGE_SIZE", 1) do
+          other_user = Fabricate(:user)
+          freeze_time(2.days.ago) { respond(user, colors: %w[Red Green], comment: "First") }
+          respond(other_user, colors: %w[Red Blue], comment: "Second")
+
+          get "/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses.json"
+          expect(response.parsed_body["responses"].map { |r| r["user"]["username"] }).to eq(
+            [other_user.username],
+          )
+
+          get response.parsed_body["load_more_responses"], as: :json
+          expect(response.parsed_body["responses"].map { |r| r["user"]["username"] }).to eq(
+            [user.username],
+          )
+          expect(response.parsed_body["load_more_responses"]).to be_nil
+        end
+      end
+    end
+  end
+
   describe "#export_csv" do
     context "when not logged in" do
       it "returns 404" do

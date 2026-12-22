@@ -17,8 +17,64 @@
       }
 
       &.--controls {
-        width: 12%;
+        width: 30%;
       }
+    }
+  }
+
+  .surveys-admin-responses-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    color: var(--primary-high);
+  }
+
+  .survey-response {
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+
+    &__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+
+      .user-info {
+        margin-bottom: 0;
+      }
+    }
+
+    &__date,
+    &__no-answer {
+      color: var(--primary-medium);
+    }
+
+    &__answers {
+      margin: var(--space-4) 0 0;
+    }
+
+    &__question {
+      font-weight: bold;
+    }
+
+    &__answer {
+      margin: var(--space-1) 0 var(--space-4);
+      overflow-wrap: anywhere;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    &__options {
+      margin: 0;
+      list-style: none;
+    }
+
+    &__text {
+      white-space: pre-wrap;
     }
   }
 }

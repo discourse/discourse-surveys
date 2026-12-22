@@ -12,7 +12,7 @@ export default {
     withPluginApi((api) => {
       api.addAdminPluginConfigurationNav("discourse-surveys", [
         {
-          label: "discourse_surveys.admin.export_tab",
+          label: "discourse_surveys.admin.responses",
           route: "adminPlugins.show.discourse-surveys-export",
         },
       ]);
