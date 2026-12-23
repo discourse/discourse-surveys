@@ -24,7 +24,7 @@ RSpec.describe "Survey Error Cases" do
       survey.field("Choose:").select_radio_option("Option A")
       survey.submit
 
-      try_until_success { expect(survey.has_submitted_message?).to eq(true) }
+      expect(survey).to have_submitted_message(I18n.t("js.discourse_surveys.survey_submitted"))
       expect(page).to have_no_css("button.submit-response")
     end
 
@@ -35,11 +35,12 @@ RSpec.describe "Survey Error Cases" do
       survey.field("Choose:").select_radio_option("Option A")
       survey.submit
 
+      expect(survey).to have_submitted_message(I18n.t("js.discourse_surveys.survey_submitted"))
       try_until_success { expect(SurveyResponse.count).to eq(1) }
 
       visit post.url
 
-      expect(survey.has_submitted_message?).to eq(true)
+      expect(survey).to have_submitted_message(I18n.t("js.discourse_surveys.user_responded"))
       expect(page).to have_no_css("button.submit-response")
     end
   end

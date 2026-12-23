@@ -20,8 +20,9 @@ module PageObjects
         component.has_no_css?(".survey-title")
       end
 
-      def has_submitted_message?
-        component.has_css?(".survey-submitted")
+      def has_submitted_message?(text = nil)
+        options = text ? { text: text } : {}
+        component.has_css?(".survey-submitted", **options)
       end
 
       def has_no_submitted_message?

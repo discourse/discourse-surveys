@@ -4,7 +4,7 @@ en:
       submit_response:
         title: "Submit your response"
         label: "Submit"
-      survey_submitted: "Response has been submitted successfully!"
+      survey_submitted: "Thank you for taking the survey."
       user_responded: "You have already taken this survey."
       number_range: "Enter a whole number between %{min} and %{max}."
       field_required: "Required"
