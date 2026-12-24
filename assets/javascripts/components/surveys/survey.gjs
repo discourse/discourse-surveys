@@ -127,7 +127,7 @@ export default class Survey extends Component {
     {{else if this.submitted}}
       <span class="survey-submitted">
         {{icon "far-circle-check"}}
-        <span>{{i18n "discourse_surveys.user_responded"}}</span>
+        <span>{{i18n "discourse_surveys.survey_submitted"}}</span>
       </span>
     {{else if this.survey.user_responded}}
       <span class="survey-submitted">
