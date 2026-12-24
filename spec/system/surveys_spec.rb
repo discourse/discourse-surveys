@@ -39,7 +39,7 @@ RSpec.describe "Survey plugin UI" do
       [/survey]
     MD
 
-  it "works" do
+  it "saves the submitted answers" do
     sign_in admin
 
     visit post.url
