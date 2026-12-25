@@ -10,7 +10,6 @@ sv:
       submit_response:
         title: "Skicka ditt svar"
         label: "Skicka"
-      survey_submitted: "Svaret har skickats!"
       user_responded: "Du har redan svarat på den här enkäten."
       field_required: "Obligatorisk"
       admin:

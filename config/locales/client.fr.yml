@@ -10,7 +10,6 @@ fr:
       submit_response:
         title: "Envoyer votre réponse"
         label: "Envoyer"
-      survey_submitted: "Votre réponse a bien été envoyée !"
       user_responded: "Vous avez déjà participé à cette enquête."
       field_required: "Obligatoire"
       admin:

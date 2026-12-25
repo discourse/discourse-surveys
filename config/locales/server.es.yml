@@ -27,4 +27,3 @@ es:
     field_is_required: "El campo «%{question}» es obligatorio."
     invalid_option: "Opción no válida para el campo «%{question}»."
     invalid_number: "El valor del campo «%{question}» debe ser un número entre %{min} y %{max}."
-    number_field_invalid_range: "Los campos numéricos deben usar números enteros con un rango máximo de %{count} opciones."

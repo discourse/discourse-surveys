@@ -27,4 +27,3 @@ ru:
     field_is_required: "Поле '%{question}' обязательно для заполнения."
     invalid_option: "Недопустимый параметр для поля '%{question}'."
     invalid_number: "Значение поля «%{question}» должно быть числом от %{min} до %{max}."
-    number_field_invalid_range: "В числовых полях должны использоваться целые значения с диапазоном не более %{count} вариантов."
