@@ -27,4 +27,3 @@ sv:
     field_is_required: "Fältet ”%{question}” måste fyllas i."
     invalid_option: "Ogiltigt alternativ för fältet ”%{question}”."
     invalid_number: "Värdet i fältet ”%{question}” måste vara ett tal mellan %{min} och %{max}."
-    number_field_invalid_range: "Sifferfält får bara använda heltal och intervallet får omfatta högst %{count} alternativ."

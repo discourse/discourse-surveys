@@ -27,4 +27,3 @@ de:
     field_is_required: "Das Feld '%{question}' ist erforderlich."
     invalid_option: "Ungültige Option für das Feld '%{question}'."
     invalid_number: "Der Wert für das Feld „%{question}“ muss eine Zahl zwischen %{min} und %{max} sein."
-    number_field_invalid_range: "Zahlenfelder müssen ganze Zahlenwerte mit einem maximalen Bereich von %{count} Optionen verwenden."
