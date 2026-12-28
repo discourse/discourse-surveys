@@ -49,6 +49,7 @@ end
 #  min               :integer
 #  position          :integer          default(0)
 #  question          :text             not null
+#  question_key      :string(64)
 #  response_required :boolean          default(TRUE), not null
 #  response_type     :integer          default(0), not null
 #  created_at        :datetime         not null

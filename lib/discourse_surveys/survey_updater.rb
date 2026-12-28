@@ -2,166 +2,90 @@
 
 module DiscourseSurveys
   class SurveyUpdater
-    SURVEY_ATTRIBUTES = %w[name active visibility]
-
     def self.update(post, surveys)
       return false if post.blank?
 
-      ActiveRecord::Base.transaction do
-        has_changed = false
-
+      Survey.transaction(requires_new: true) do
+        record = Survey.lock.find_by(post_id: post.id)
+        return false unless record
         survey = surveys["survey"]
-        survey_record = ::Survey.where(post_id: post.id).first
-        survey_id = survey_record.id
 
         if survey.blank?
-          # disassociate survey with post
-          survey_record.post_id = nil
-          survey_record.save!
-          return true
-        end
-
-        # update survey
-        survey_record.name = survey["name"].presence || "survey"
-        survey_record.visibility =
-          survey["public"] == "true" ? Survey.visibility[:everyone] : Survey.visibility[:secret]
-        survey_record.active = survey["active"].presence || true
-        survey_record.title = survey["title"].presence || nil
-        survey_record.save!
-
-        response =
-          ::SurveyResponse
-            .includes(:survey_field)
-            .where("survey_fields.survey_id = ?", survey_id)
-            .references(:survey_field)
-            .first
-        has_response = response.present?
-
-        old_field_digests = SurveyField.where(survey_id: survey_id).pluck(:digest)
-        new_field_digests = []
-        survey["fields"].each { |field| new_field_digests << field["field-id"] }
-
-        deleted_field_digests = old_field_digests - new_field_digests
-        created_field_digests = new_field_digests - old_field_digests
-
-        # delete survey fields
-        if deleted_field_digests.present?
-          raise StandardError.new I18n.t("survey.cannot_edit") if has_response
-          has_changed = true
-          ::SurveyField.where(survey_id: survey_id, digest: deleted_field_digests).destroy_all
-        end
-
-        # create survey fields
-        if created_field_digests.present?
-          raise StandardError.new I18n.t("survey.cannot_edit") if has_response
-          has_changed = true
-          survey["fields"].each do |field|
-            if created_field_digests.include?(field["field-id"])
-              created_survey_field =
-                SurveyField.create!(
-                  survey_id: survey_id,
-                  digest: field["field-id"],
-                  question: field["question"],
-                  response_type:
-                    SurveyField.response_type[field["type"].to_sym] ||
-                      SurveyField.response_type[:radio],
-                  field_class: field["class"].presence,
-                  min: field["min"].presence,
-                  max: field["max"].presence,
-                )
-
-              if field["options"].present?
-                field["options"].each do |option|
-                  SurveyFieldOption.create!(
-                    survey_field_id: created_survey_field.id,
-                    digest: option["id"].presence,
-                    html: option["html"].presence&.strip,
-                  )
-                end
-              end
-            end
-          end
-        end
-
-        # update survey fields
-        ::SurveyField
-          .includes(:survey_field_options)
-          .where(survey_id: survey_id)
-          .find_each do |old_field|
-            new_field = survey["fields"].select { |key| key.values.include?(old_field.digest) }
-            new_field = new_field.first
-            new_field_options = new_field["options"]
-
-            # update field position and required attribute
-            old_field["position"] = new_field["position"]
-            old_field["response_required"] = new_field["required"].presence || true
-            old_field["field_class"] = new_field["class"].presence
-            old_field["min"] = new_field["min"].presence
-            old_field["max"] = new_field["max"].presence
-            old_field.save!
-
-            # update field attributes
-            if is_different?(old_field, new_field, new_field_options)
-              raise StandardError.new I18n.t("survey.cannot_edit") if has_response
-
-              # destroy existing field and options
-              ::SurveyField.where(survey_id: survey_id, digest: old_field.digest).destroy_all
-
-              # create new field
-              created_survey_field =
-                SurveyField.create!(
-                  survey_id: survey_id,
-                  digest: new_field["field-id"].presence,
-                  question: new_field["question"],
-                  response_type:
-                    SurveyField.response_type[new_field["type"].to_sym] ||
-                      SurveyField.response_type[:radio],
-                  field_class: new_field["class"].presence,
-                  min: new_field["min"].presence,
-                  max: new_field["max"].presence,
-                )
-
-              if new_field["options"].present?
-                new_field["options"].each do |option|
-                  SurveyFieldOption.create!(
-                    survey_field_id: created_survey_field.id,
-                    digest: option["id"].presence,
-                    html: option["html"].presence&.strip,
-                  )
-                end
-              end
-
-              has_changed = true
-            end
-          end
-
-        raise StandardError.new I18n.t("survey.cannot_edit") if has_changed && has_response
-
-        if ::Survey.exists?(post_id: post.id)
-          post.custom_fields[HAS_SURVEYS] = true
-        else
+          record.update!(post_id: nil)
           post.custom_fields.delete(HAS_SURVEYS)
+        else
+          record.update!(
+            name: survey["name"].presence || "survey",
+            visibility:
+              (
+                if survey["public"] == "true"
+                  Survey.visibility[:everyone]
+                else
+                  Survey.visibility[:secret]
+                end
+              ),
+            active: survey["active"].presence || true,
+            title: survey["title"].presence,
+          )
+          update_fields(record, survey["fields"])
+          post.custom_fields[HAS_SURVEYS] = true
         end
-
         post.save_custom_fields(true)
       end
     end
 
-    private
+    def self.update_fields(survey, fields)
+      existing = survey.survey_fields.includes(:survey_field_options).index_by(&:digest)
+      unmatched = fields.reject { |field| existing.key?(field["field-id"]) }
+      removed = existing.except(*fields.map { |field| field["field-id"] })
 
-    def self.is_different?(old_field, new_field, new_field_options)
-      # field response type was changed?
-      return true if old_field.response_type != SurveyField.response_type[new_field["type"].to_sym]
-      # field has no options
-      return false if old_field.survey_field_options.blank? && new_field_options.blank?
-      # an option was changed?
-      if old_field.survey_field_options.map { |o| o.digest }.sort !=
-           new_field_options.map { |o| o["id"] }.sort
-        return true
+      # Adding a key to an existing question changes its digest.
+      legacy = removed.values.select { |field| field.question_key.nil? }.index_by(&:question)
+      unmatched.delete_if do |field|
+        next false unless field["key"] && (previous = legacy[field["question"]])
+
+        existing[field["field-id"]] = removed.delete(previous.digest)
       end
 
-      # it's the same!
-      false
+      # A single unkeyed wording correction is unambiguous only in the same position.
+      if removed.one? && unmatched.one?
+        previous = removed.values.first
+        replacement = unmatched.first
+        if previous.question_key.nil? && replacement["key"].nil? &&
+             previous.position == replacement["position"]
+          removed.clear
+          existing[replacement["field-id"]] = previous
+        end
+      end
+
+      answered = survey.survey_responses.exists?
+      if answered &&
+           (
+             removed.any? ||
+               fields.any? do |field|
+                 (previous = existing[field["field-id"]]) && incompatible?(previous, field)
+               end
+           )
+        raise StandardError, I18n.t("survey.cannot_edit")
+      end
+      removed.each_value(&:destroy!)
+
+      fields.each do |field|
+        previous = existing[field["field-id"]]
+        if previous && incompatible?(previous, field)
+          previous.destroy!
+          previous = nil
+        end
+        Helper.save_field!(survey, field, previous)
+      end
     end
+
+    def self.incompatible?(previous, field)
+      previous.response_type != SurveyField.response_type[field["type"].to_sym] ||
+        previous.survey_field_options.map(&:digest) !=
+          Array(field["options"]).map { |option| option["id"] }
+    end
+
+    private_class_method :update_fields, :incompatible?
   end
 end

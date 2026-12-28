@@ -4,6 +4,7 @@ const DATA_PREFIX = "data-survey-";
 const DEFAULT_SURVEY_NAME = "survey";
 const ALLOWLISTED_ATTRIBUTES = [
   "class",
+  "key",
   "max",
   "min",
   "name",
@@ -14,6 +15,13 @@ const ALLOWLISTED_ATTRIBUTES = [
   "title",
   "type",
 ];
+
+function addFieldId(attributes, { question, key }) {
+  if (question) {
+    const identity = key ? ["key", key] : [question];
+    attributes.push([DATA_PREFIX + "field-id", md5(JSON.stringify(identity))]);
+  }
+}
 
 function replaceToken(tokens, target, list) {
   let pos = tokens.indexOf(target);
@@ -120,11 +128,7 @@ const surveyRadioRule = {
     const attributes = [["class", "survey-radio"]];
     attributes.push([DATA_PREFIX + "type", "radio"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -169,11 +173,7 @@ const surveyCheckboxRule = {
     const attributes = [["class", "survey-checkbox"]];
     attributes.push([DATA_PREFIX + "type", "checkbox"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -218,11 +218,7 @@ const surveyDropdownRule = {
     const attributes = [["class", "survey-dropdown"]];
     attributes.push([DATA_PREFIX + "type", "dropdown"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -266,11 +262,7 @@ const surveyTextareaRule = {
     const attributes = [["class", "survey-textarea"]];
     attributes.push([DATA_PREFIX + "type", "textarea"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -305,11 +297,7 @@ const surveyNumberRule = {
     const attributes = [["class", "survey-number"]];
     attributes.push([DATA_PREFIX + "type", "number"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -344,11 +332,7 @@ const surveyStarRule = {
     const attributes = [["class", "survey-star"]];
     attributes.push([DATA_PREFIX + "type", "star"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
@@ -383,11 +367,7 @@ const surveyThumbsRule = {
     const attributes = [["class", "survey-thumbs"]];
     attributes.push([DATA_PREFIX + "type", "thumbs"]);
 
-    let question = attrs["question"];
-    if (question) {
-      let md5HashField = md5(JSON.stringify([question]));
-      attributes.push([DATA_PREFIX + "field-id", md5HashField]);
-    }
+    addFieldId(attributes, attrs);
 
     ALLOWLISTED_ATTRIBUTES.forEach((name) => {
       if (attrs[name]) {
