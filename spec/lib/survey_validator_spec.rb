@@ -48,7 +48,14 @@ describe DiscourseSurveys::SurveyValidator do
     end
 
     it "rejects forward references, non-numeric sources, invalid operators and unreachable thresholds" do
-      %w[later:lte:2 notes:lte:2 setup:unknown:1 setup:eq:6 setup:lt:1 setup:gt:5].each do |condition|
+      %w[
+        later:lte:2
+        notes:lte:2
+        setup:unknown:1
+        setup:eq:6
+        setup:lt:1
+        setup:gt:5
+      ].each do |condition|
         result = validate(<<~MD)
           [survey name="test"]
           [textarea key="notes" question="Notes"]
