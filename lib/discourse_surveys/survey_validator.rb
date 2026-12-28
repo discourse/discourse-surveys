@@ -20,6 +20,7 @@ module DiscourseSurveys
           return false unless any_blank_questions?(survey)
           return false unless valid_number_ranges?(survey)
           return false unless valid_keys?(survey)
+          return false unless valid_conditions?(survey)
           surveys["survey"] = survey
           survey_count += 1
         end
@@ -61,6 +62,43 @@ module DiscourseSurveys
 
       @post.errors.add(:base, I18n.t("survey.invalid_key"))
       false
+    end
+
+    def valid_conditions?(survey)
+      ranges = {}
+      survey["fields"].each do |field|
+        if field["show-if"] && !valid_condition?(field["show-if"], ranges)
+          @post.errors.add(:base, I18n.t("survey.invalid_condition", question: field["question"]))
+          return false
+        end
+
+        next if field["key"].blank?
+
+        case field["type"]
+        when "star"
+          ranges[field["key"]] = SurveyField::STAR_MIN..SurveyField::STAR_MAX
+        when "number"
+          min = (field["min"].presence || SurveyField::DEFAULT_NUMBER_MIN).to_i
+          max = (field["max"].presence || SurveyField::DEFAULT_NUMBER_MAX).to_i
+          ranges[field["key"]] = min..max
+        end
+      end
+      true
+    end
+
+    def valid_condition?(condition, ranges)
+      match = /\A([^:]+):([^:]+):(-?\d{1,10})\z/.match(condition)
+      return false unless match
+
+      key, operator, value = match.captures
+      return false unless SurveyField::SHOW_IF_OPERATORS.key?(operator)
+      range = ranges[key]
+      threshold = value.to_i
+      return false unless range&.cover?(threshold)
+      return false if operator == "lt" && threshold == range.begin
+      return false if operator == "gt" && threshold == range.end
+
+      true
     end
 
     def valid_number_ranges?(survey)

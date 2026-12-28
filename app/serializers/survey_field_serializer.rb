@@ -3,6 +3,7 @@
 class SurveyFieldSerializer < ApplicationSerializer
   attributes :question,
              :question_key,
+             :show_if,
              :response_type,
              :response_required,
              :digest,

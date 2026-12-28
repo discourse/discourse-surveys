@@ -43,7 +43,7 @@ describe DiscourseSurveys::SurveyUpdater do
     expect(response.reload.survey_field.question).to eq("Number of seats")
   end
 
-  it "adds a question to an answered survey without inventing a past response" do
+  it "adds a follow-up to an answered survey without inventing a past response" do
     post = answered_post
     field = SurveyResponse.find_by!(user_id: user.id).survey_field
 
@@ -51,12 +51,13 @@ describe DiscourseSurveys::SurveyUpdater do
       [survey]
       [number key="seats" question="Seats"]
       [/number]
-      [textarea question="What limits your team?"]
+      [textarea question="What limits your team?" show-if="seats:lte:5"]
       [/textarea]
       [/survey]
     MD
 
     expect(field.reload.question_key).to eq("seats")
+    expect(field.survey.survey_fields.last.show_if).to eq("seats:lte:5")
     expect(field.survey.survey_responses.pluck(:survey_field_id, :value)).to eq([[field.id, "5"]])
   end
 
