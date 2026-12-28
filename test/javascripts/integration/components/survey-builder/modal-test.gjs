@@ -161,8 +161,8 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
     );
 
     body.style.width = "52rem";
-    await waitFor(".survey-builder__editor");
-    assert.dom(toggle).doesNotExist();
+    await waitFor(toggle, { count: 0 });
+    assert.dom(".survey-builder__editor").isVisible();
     assert.dom(PREVIEW).includesText("How easy was setup?");
 
     body.style.width = "22rem";
@@ -190,7 +190,7 @@ module("Integration | Component | SurveyBuilder | Modal", function (hooks) {
       .dom(".survey-builder-rule__value option")
       .exists({ count: 9 }, "“less than” leaves out the lowest number");
     assert.deepEqual(
-      form.field("questions.0.type").options(),
+      await form.field("questions.0.type").options(),
       ["star", "number"],
       "a question with a follow-up keeps a scale"
     );
