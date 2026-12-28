@@ -69,7 +69,6 @@ const configFor = (field) => FIELDS[field.response_type] ?? UNKNOWN;
         {{#if (isGroup fieldConfig.name)}}
           <div
             aria-describedby={{errorId}}
-            aria-invalid={{if @invalid "true"}}
             aria-labelledby="survey-question-{{@postId}}-{{@field.digest}}"
             class="field-{{fieldConfig.name}}"
             role="group"
