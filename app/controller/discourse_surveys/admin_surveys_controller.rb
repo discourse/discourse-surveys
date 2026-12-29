@@ -45,6 +45,46 @@ module DiscourseSurveys
       render_json_dump(result)
     end
 
+    def responses
+      survey =
+        Survey.includes({ post: :topic }, survey_fields: :survey_field_options).find_by(
+          id: params[:id],
+        )
+      raise Discourse::NotFound if !survey
+
+      page = [params[:page].to_i, 0].max
+      respondents = respondents_to(survey)
+      total_count = respondents.count(:id)
+      users = respondents.limit(PAGE_SIZE).offset(page * PAGE_SIZE).to_a
+      answers =
+        SurveyResponse
+          .where(survey_field: survey.survey_fields, user_id: users.map(&:id))
+          .order(:survey_field_option_id)
+          .group_by(&:user_id)
+
+      result = {
+        survey:
+          serialize_data(
+            survey,
+            AdminSurveyListSerializer,
+            root: false,
+            response_counts: {
+              survey.id => total_count,
+            },
+          ),
+        fields: serialize_data(survey.survey_fields, AdminSurveyFieldSerializer),
+        responses: serialize_data(users, AdminSurveyResponseSerializer, answers: answers),
+      }
+
+      if (page + 1) * PAGE_SIZE < total_count
+        result[
+          :load_more_responses
+        ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?page=#{page + 1}"
+      end
+
+      render_json_dump(result)
+    end
+
     def export_csv
       survey = Survey.find_by(id: params[:id])
       raise Discourse::NotFound unless survey
@@ -56,6 +96,21 @@ module DiscourseSurveys
                 filename: filename,
                 type: "text/csv; charset=utf-8",
                 disposition: "attachment"
+    end
+
+    private
+
+    def respondents_to(survey)
+      submissions =
+        SurveyResponse
+          .where(survey_field: survey.survey_fields)
+          .group(:user_id)
+          .select(:user_id, "MIN(created_at) AS submitted_at")
+
+      User
+        .joins("JOIN (#{submissions.to_sql}) submissions ON submissions.user_id = users.id")
+        .select("users.*", "submissions.submitted_at")
+        .order("submissions.submitted_at DESC, users.id DESC")
     end
   end
 end

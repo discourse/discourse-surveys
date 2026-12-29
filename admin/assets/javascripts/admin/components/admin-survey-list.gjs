@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { concat, fn } from "@ember/helper";
 import { action } from "@ember/object";
+import { LinkTo } from "@ember/routing";
+import { trustHTML } from "@ember/template";
 import DButton from "discourse/components/d-button";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -44,11 +46,14 @@ export default class AdminSurveyList extends Component {
         <tbody>
           {{#each @surveys as |survey|}}
             <tr class="d-table__row">
-              <td class="d-table__cell --overview">{{if
-                  survey.title
-                  survey.title
-                  survey.name
-                }}</td>
+              <td class="d-table__cell --overview">
+                <LinkTo
+                  @model={{survey.id}}
+                  @route="adminPlugins.show.discourse-surveys-export.show"
+                >{{trustHTML
+                    (if survey.title survey.title survey.name)
+                  }}</LinkTo>
+              </td>
               <td class="d-table__cell --detail --topic">
                 <div class="d-table__mobile-label">{{i18n
                     "discourse_surveys.admin.topic"
@@ -73,10 +78,10 @@ export default class AdminSurveyList extends Component {
                 {{#if survey.response_count}}
                   <div class="d-table__cell-actions">
                     <DButton
+                      class="btn-default btn-small"
                       @action={{fn this.exportCsv survey.id}}
                       @icon="download"
                       @label="discourse_surveys.admin.export_csv"
-                      class="btn-default btn-small"
                     />
                   </div>
                 {{/if}}

@@ -8,10 +8,15 @@ Discourse::Application.routes.draw do
         :defaults => {
           plugin_id: "discourse-surveys",
         }
+    get "plugins/discourse-surveys/export/:id" => "plugins#show",
+        :defaults => {
+          plugin_id: "discourse-surveys",
+        }
   end
 
   scope "/admin/plugins/discourse-surveys", constraints: StaffConstraint.new do
     get "/surveys" => "discourse_surveys/admin_surveys#index"
+    get "/surveys/:id/responses" => "discourse_surveys/admin_surveys#responses"
     get "/surveys/:id/export-csv" => "discourse_surveys/admin_surveys#export_csv"
   end
 end
