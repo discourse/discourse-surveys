@@ -54,9 +54,8 @@ module DiscourseSurveys
 
       page = [params[:page].to_i, 0].max
       respondents = respondents_to(survey)
-      matching = filter_respondents(respondents, survey)
-      matching_count = matching.count(:id)
-      users = matching.limit(PAGE_SIZE).offset(page * PAGE_SIZE).to_a
+      total_count = respondents.count(:id)
+      users = respondents.limit(PAGE_SIZE).offset(page * PAGE_SIZE).to_a
       answers =
         SurveyResponse
           .where(survey_field: survey.survey_fields, user_id: users.map(&:id))
@@ -70,19 +69,17 @@ module DiscourseSurveys
             AdminSurveyListSerializer,
             root: false,
             response_counts: {
-              survey.id => respondents.count(:id),
+              survey.id => total_count,
             },
           ),
         fields: serialize_data(survey.survey_fields, AdminSurveyFieldSerializer),
         responses: serialize_data(users, AdminSurveyResponseSerializer, answers: answers),
-        matching_count: matching_count,
       }
 
-      if (page + 1) * PAGE_SIZE < matching_count
-        next_page = request.query_parameters.merge(page: page + 1).to_query
+      if (page + 1) * PAGE_SIZE < total_count
         result[
           :load_more_responses
-        ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?#{next_page}"
+        ] = "#{Discourse.base_path}/admin/plugins/discourse-surveys/surveys/#{survey.id}/responses?page=#{page + 1}"
       end
 
       render_json_dump(result)
@@ -114,25 +111,6 @@ module DiscourseSurveys
         .joins("JOIN (#{submissions.to_sql}) submissions ON submissions.user_id = users.id")
         .select("users.*", "submissions.submitted_at")
         .order("submissions.submitted_at DESC, users.id DESC")
-    end
-
-    def filter_respondents(respondents, survey)
-      username = params[:username].to_s
-      respondents = respondents.filter_by_username(username) if username.present?
-
-      survey.survey_fields.each do |field|
-        answer = params["question_#{field.id}"].to_s
-        next if answer.blank?
-
-        chosen =
-          SurveyResponse.where(survey_field: field).where(
-            "COALESCE(survey_field_option_id::text, value) = ?",
-            answer,
-          )
-        respondents = respondents.where(id: chosen.select(:user_id))
-      end
-
-      respondents
     end
   end
 end

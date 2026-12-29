@@ -1,6 +1,6 @@
-import { fn, get } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { trustHTML } from "@ember/template";
-import DButton from "discourse/ui-kit/d-button";
+import getURL from "discourse/lib/get-url";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DRelativeDate from "discourse/ui-kit/d-relative-date";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -8,61 +8,51 @@ import { i18n } from "discourse-i18n";
 import AdminSurveyAnswer from "discourse/plugins/discourse-surveys/admin/components/admin-survey-answer";
 
 const AdminSurveyResponsesTable = <template>
-  <div class="survey-responses-scroll">
+  <div class="survey-responses-table__scroll">
     <DLoadMore
-      class="survey-responses-scroll__content"
       @action={{@loadMore}}
       @enabled={{@canLoadMore}}
       @isLoading={{@loading}}
-      @rootMargin="0px 0px 100% 0px"
     >
-      <table class="d-table survey-responses-table">
-        <thead class="d-table__header">
+      <table class="survey-responses-table">
+        <thead>
           <tr>
-            <th class="d-table__header-cell --respondent" scope="col">{{i18n
-                "discourse_surveys.admin.respondent"
-              }}</th>
+            <th class="survey-responses-table__th --respondent" scope="col">
+              {{i18n "discourse_surveys.admin.respondent"}}
+            </th>
             {{#each @fields as |field|}}
-              <th class="d-table__header-cell" scope="col">
-                <div class="survey-responses-table__question">{{trustHTML
-                    field.question
-                  }}</div>
+              <th class="survey-responses-table__th" scope="col">
+                {{trustHTML field.question}}
               </th>
             {{/each}}
+            <th class="survey-responses-table__th --submitted" scope="col">
+              {{i18n "discourse_surveys.admin.submitted"}}
+            </th>
           </tr>
         </thead>
         <tbody>
-          {{#each @responses as |response|}}
-            <tr class="d-table__row">
-              <th class="d-table__cell --respondent" scope="row">
-                <div class="survey-responses-table__respondent">
+          {{#each @responses key="id" as |response|}}
+            <tr>
+              <td class="survey-responses-table__cell --respondent">
+                <a
+                  class="survey-responses-table__respondent"
+                  href={{getURL (concat "/u/" response.username)}}
+                >
                   {{dAvatar response imageSize="small"}}
-                  <div>
-                    <DButton
-                      class="btn-link survey-responses-table__open"
-                      @action={{fn @openResponse response}}
-                      @title="discourse_surveys.admin.view_response"
-                      @translatedLabel={{response.username}}
-                    />
-                    <div class="survey-responses-table__date">
-                      <DRelativeDate @date={{response.submitted_at}} />
-                    </div>
-                  </div>
-                </div>
-              </th>
+                  <span>{{response.username}}</span>
+                </a>
+              </td>
               {{#each @fields as |field|}}
-                <td class="d-table__cell --detail">
-                  <div class="d-table__mobile-label">
-                    <span>{{trustHTML field.question}}</span>
-                  </div>
-                  <div class="survey-responses-table__answer">
-                    <AdminSurveyAnswer
-                      @answer={{get response.answers field.id}}
-                      @field={{field}}
-                    />
-                  </div>
+                <td class="survey-responses-table__cell">
+                  <AdminSurveyAnswer
+                    @answer={{get response.answers field.id}}
+                    @field={{field}}
+                  />
                 </td>
               {{/each}}
+              <td class="survey-responses-table__cell --submitted">
+                <DRelativeDate @date={{response.submitted_at}} />
+              </td>
             </tr>
           {{/each}}
         </tbody>

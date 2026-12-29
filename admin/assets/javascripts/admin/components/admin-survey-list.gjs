@@ -4,17 +4,13 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import DButton from "discourse/components/d-button";
-import DMenu from "discourse/float-kit/components/d-menu";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 
 export default class AdminSurveyList extends Component {
   @action
-  exportCsv(surveyId, closeMenu) {
-    closeMenu();
-
+  exportCsv(surveyId) {
     try {
       window.open(
         getURL(
@@ -81,35 +77,12 @@ export default class AdminSurveyList extends Component {
               <td class="d-table__cell --controls">
                 {{#if survey.response_count}}
                   <div class="d-table__cell-actions">
-                    <DMenu
-                      @icon="ellipsis-vertical"
-                      @identifier="survey-menu"
-                      @placement="bottom-end"
-                      @title={{i18n "more_options"}}
-                      @triggerClass="btn-default btn-small"
-                    >
-                      <:content as |menu|>
-                        <DDropdownMenu as |dropdown|>
-                          <dropdown.item>
-                            <DButton
-                              class="btn-transparent surveys-admin-view-responses"
-                              @icon="eye"
-                              @label="discourse_surveys.admin.view_responses"
-                              @route="adminPlugins.show.discourse-surveys-export.show"
-                              @routeModels={{survey.id}}
-                            />
-                          </dropdown.item>
-                          <dropdown.item>
-                            <DButton
-                              class="btn-transparent"
-                              @action={{fn this.exportCsv survey.id menu.close}}
-                              @icon="download"
-                              @label="discourse_surveys.admin.export_csv"
-                            />
-                          </dropdown.item>
-                        </DDropdownMenu>
-                      </:content>
-                    </DMenu>
+                    <DButton
+                      class="btn-default btn-small"
+                      @action={{fn this.exportCsv survey.id}}
+                      @icon="download"
+                      @label="discourse_surveys.admin.export_csv"
+                    />
                   </div>
                 {{/if}}
               </td>

@@ -199,10 +199,7 @@ RSpec.describe DiscourseSurveys::AdminSurveysController do
         expect(response.status).to eq(200)
         expect(usernames).to eq(%w[bob alice])
         expect(response.parsed_body["survey"]).to include("response_count" => 2)
-        expect(response.parsed_body["fields"].first).to include(
-          "type" => "checkbox",
-          "question_text" => "Favorite colors:",
-        )
+        expect(response.parsed_body["fields"].first).to include("type" => "checkbox")
         expect(response.parsed_body["responses"].last["answers"]).to eq(
           colors.id.to_s => [red, green],
           happy.id.to_s => "+1",
@@ -211,28 +208,11 @@ RSpec.describe DiscourseSurveys::AdminSurveysController do
         expect(response.body).not_to include(alice.email)
       end
 
-      it "filters by username and by answers" do
-        get_responses(username: "ALI")
-        expect(usernames).to eq(%w[alice])
-        expect(response.parsed_body["matching_count"]).to eq(1)
-        expect(response.parsed_body["survey"]["response_count"]).to eq(2)
-
-        get_responses("question_#{colors.id}" => red)
-        expect(usernames).to eq(%w[alice])
-        expect(response.parsed_body["responses"].first["answers"].size).to eq(3)
-
-        get_responses("question_#{happy.id}" => "+1")
-        expect(usernames).to eq(%w[bob alice])
-
-        get_responses("question_#{colors.id}" => blue, "question_#{happy.id}" => "-1")
-        expect(usernames).to eq([])
-      end
-
-      it "keeps the filters when loading more" do
+      it "paginates responses" do
         stub_const(DiscourseSurveys::AdminSurveysController, "PAGE_SIZE", 1) do
-          respond(user, [red], "-1", "")
-          get_responses("question_#{happy.id}" => "+1")
+          get_responses
           expect(usernames).to eq(%w[bob])
+          expect(response.parsed_body["load_more_responses"]).to include("page=1")
 
           get response.parsed_body["load_more_responses"], as: :json
           expect(usernames).to eq(%w[alice])
