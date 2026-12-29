@@ -1,3 +1,4 @@
+import { schedule } from "@ember/runloop";
 import PreviewNodeView from "discourse/components/composer/preview-node-view";
 import { previewSourceNode } from "discourse/lib/composer/preview-block";
 import { i18n } from "discourse-i18n";
@@ -8,6 +9,23 @@ import { emptyDraft } from "./survey-draft";
 import { readSurvey } from "./survey-markup";
 
 const BUILDER = "discourse-surveys:builder";
+
+let activeEditor = null;
+let openOnMount = false;
+
+export function openInlineSurveyBuilder() {
+  if (activeEditor && !activeEditor.view.isDestroyed) {
+    openOnMount = false;
+    editSurvey(activeEditor.view, activeEditor.context);
+    return true;
+  }
+  openOnMount = true;
+  return false;
+}
+
+export function cancelPendingSurveyBuilder() {
+  openOnMount = false;
+}
 
 async function editSurvey(view, context, target) {
   const { doc } = view.state;
@@ -204,6 +222,25 @@ function builderPlugin({ pmState, pmView, pmHistory, getContext }) {
           pos: $to.pos,
         });
       return state.tr.setSelection(cursor);
+    },
+    view(editorView) {
+      const entry = { view: editorView, context: getContext() };
+      activeEditor = entry;
+      if (openOnMount) {
+        openOnMount = false;
+        schedule("afterRender", () => {
+          if (!editorView.isDestroyed) {
+            editSurvey(editorView, entry.context);
+          }
+        });
+      }
+      return {
+        destroy() {
+          if (activeEditor === entry) {
+            activeEditor = null;
+          }
+        },
+      };
     },
     props: {
       editable: (state) => !plugin.getState(state),

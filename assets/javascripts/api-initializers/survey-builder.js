@@ -1,10 +1,14 @@
 import { apiInitializer } from "discourse/lib/api";
 import { openSurveyBuilder } from "../components/survey-builder/modal";
-import richEditorExtension from "../lib/rich-editor-extension";
+import richEditorExtension, {
+  cancelPendingSurveyBuilder,
+} from "../lib/rich-editor-extension";
 
 export default apiInitializer((api) => {
   const modal = api.container.lookup("service:modal");
   const siteSettings = api.container.lookup("service:site-settings");
+
+  api.onAppEvent("composer:closed", cancelPendingSurveyBuilder);
 
   api.addComposerToolbarPopupMenuOption({
     name: "survey-builder",

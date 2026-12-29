@@ -92,6 +92,7 @@ en:
       admin:
         title: "Surveys"
         description: "Manage surveys and export response data."
+        new_survey: "New survey"
         survey_name: "Survey"
         topic: "Topic"
         fields: "Fields"

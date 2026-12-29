@@ -1,4 +1,5 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
+import SurveysAdminPluginActions from "../components/surveys-admin-plugin-actions";
 
 export default {
   name: "discourse-surveys-admin-plugin-configuration-nav",
@@ -16,6 +17,11 @@ export default {
           route: "adminPlugins.show.discourse-surveys-export",
         },
       ]);
+
+      api.registerPluginHeaderActionComponent(
+        "discourse-surveys",
+        SurveysAdminPluginActions
+      );
     });
   },
 };
