@@ -1,7 +1,48 @@
 /*eslint no-bitwise:0 */
 
-const DATA_PREFIX = "data-survey-";
-const DEFAULT_SURVEY_NAME = "survey";
+export const DATA_PREFIX = "data-survey-";
+export const DEFAULT_SURVEY_NAME = "survey";
+export const SURVEY_WRAPPER_TOKEN = "div_survey_wrap";
+
+/**
+ * Every question type, keyed by its tag. This file is the one plugin module
+ * that both the browser and the server's cooking VM load, so the cook rules
+ * and everything in the browser read the same table.
+ *
+ * `responseType` is the integer the server stores for the type. A type with
+ * `choices` lists answer choices, and takes several answers when `multiple`.
+ * A type with a `scale` answers with an integer in a range, which is what a
+ * show-if rule compares against; an `editable` scale takes its range from the
+ * question's `min` and `max`.
+ */
+export const QUESTION_TYPES = {
+  star: { responseType: 4, icon: "star", scale: { min: 1, max: 5 } },
+  number: {
+    responseType: 2,
+    icon: "hashtag",
+    scale: { min: 1, max: 10, editable: true, maxChoices: 100 },
+  },
+  radio: { responseType: 0, icon: "far-circle-dot", choices: true },
+  checkbox: {
+    responseType: 1,
+    icon: "far-square-check",
+    choices: true,
+    multiple: true,
+  },
+  dropdown: { responseType: 6, icon: "caret-down", choices: true },
+  textarea: { responseType: 3, icon: "align-left" },
+  thumbs: { responseType: 5, icon: "thumbs-up" },
+};
+
+/** The operators of a show-if rule (`key:operator:integer`). */
+export const SHOW_IF = {
+  lt: (answer, threshold) => answer < threshold,
+  lte: (answer, threshold) => answer <= threshold,
+  eq: (answer, threshold) => answer === threshold,
+  gte: (answer, threshold) => answer >= threshold,
+  gt: (answer, threshold) => answer > threshold,
+};
+
 const ALLOWLISTED_ATTRIBUTES = [
   "class",
   "key",
@@ -17,19 +58,22 @@ const ALLOWLISTED_ATTRIBUTES = [
   "type",
 ];
 
-export const SHOW_IF = {
-  lt: (answer, threshold) => answer < threshold,
-  lte: (answer, threshold) => answer <= threshold,
-  eq: (answer, threshold) => answer === threshold,
-  gte: (answer, threshold) => answer >= threshold,
-  gt: (answer, threshold) => answer > threshold,
-};
+export function fieldDigest(question, key) {
+  return md5(JSON.stringify(key ? ["key", key] : [question]));
+}
 
 function addFieldId(attributes, { question, key }) {
   if (question) {
-    const identity = key ? ["key", key] : [question];
-    attributes.push([DATA_PREFIX + "field-id", md5(JSON.stringify(identity))]);
+    attributes.push([DATA_PREFIX + "field-id", fieldDigest(question, key)]);
   }
+}
+
+function addAllowlistedAttributes(attributes, attrs) {
+  ALLOWLISTED_ATTRIBUTES.forEach((name) => {
+    if (attrs[name]) {
+      attributes.push([DATA_PREFIX + name, attrs[name]]);
+    }
+  });
 }
 
 function replaceToken(tokens, target, list) {
@@ -77,352 +121,90 @@ function getListItems(tokens, startToken) {
   return listItems.reverse();
 }
 
+function pushPlaceholder(state, tagInfo) {
+  const token = state.push("text", "", 0);
+  token.attrs = [];
+  token.bbcode_attrs = tagInfo.attrs;
+}
+
 const surveyRule = {
   tag: "survey",
+  before: pushPlaceholder,
 
-  before: function (state, tagInfo) {
-    let token = state.push("text", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "survey_open";
-  },
-
-  after: function (state, openToken) {
+  after(state, openToken) {
     const attrs = openToken.bbcode_attrs;
-
-    // default survey attributes
     const attributes = [["class", "survey"]];
 
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
+    addAllowlistedAttributes(attributes, attrs);
 
     if (!attrs.name) {
       attributes.push([DATA_PREFIX + "name", DEFAULT_SURVEY_NAME]);
     }
 
-    let header = [];
-    let wrapperDivToken = new state.Token("div_survey_wrap", "div", 1);
-    wrapperDivToken.block = true;
-    wrapperDivToken.attrs = [["data-survey-wrapper", "true"]];
-    header.push(wrapperDivToken);
+    const wrapper = new state.Token(SURVEY_WRAPPER_TOKEN, "div", 1);
+    wrapper.block = true;
+    wrapper.attrs = [["data-survey-wrapper", "true"]];
+    // Editors keep a survey as its markup, which no rendered token carries.
+    wrapper.meta = {
+      source: state.getLines(
+        openToken.map[0],
+        openToken.map[1] + 1,
+        state.blkIndent,
+        false
+      ),
+    };
 
-    let token = new state.Token("survey_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
+    const survey = new state.Token("survey_open", "div", 1);
+    survey.block = true;
+    survey.attrs = attributes;
 
-    replaceToken(state.tokens, openToken, header);
+    replaceToken(state.tokens, openToken, [wrapper, survey]);
 
     state.push("survey_close", "div", -1);
-    state.push("div_survey_wrap", "div", -1);
+    state.push(SURVEY_WRAPPER_TOKEN, "div", -1);
   },
 };
 
-const surveyRadioRule = {
-  tag: "radio",
+function questionRule(tag) {
+  return {
+    tag,
+    before: pushPlaceholder,
 
-  before: function (state, tagInfo) {
-    let token = state.push("text", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "radio_open";
-  },
+    after(state, openToken) {
+      const attrs = openToken.bbcode_attrs;
+      const attributes = [
+        ["class", `survey-${tag}`],
+        [DATA_PREFIX + "type", tag],
+      ];
 
-  after: function (state, openToken) {
-    const items = getListItems(state.tokens, openToken);
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-radio"]];
-    attributes.push([DATA_PREFIX + "type", "radio"]);
+      addFieldId(attributes, attrs);
+      addAllowlistedAttributes(attributes, attrs);
 
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
+      if (QUESTION_TYPES[tag].choices) {
+        getListItems(state.tokens, openToken).forEach(([item, text]) => {
+          item.attrs = item.attrs || [];
+          item.attrs.push([
+            DATA_PREFIX + "option-id",
+            md5(JSON.stringify([text])),
+          ]);
+        });
       }
-    });
 
-    let header = [];
-    let token = new state.Token("radio_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
+      const token = new state.Token(`${tag}_open`, "div", 1);
+      token.block = true;
+      token.attrs = attributes;
 
-    for (let o = 0; o < items.length; o++) {
-      let item_token = items[o][0];
-      let text = items[o][1];
-
-      item_token.attrs = item_token.attrs || [];
-      let md5Hash = md5(JSON.stringify([text]));
-      item_token.attrs.push([DATA_PREFIX + "option-id", md5Hash]);
-    }
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("radio_close", "div", -1);
-  },
-};
-
-const surveyCheckboxRule = {
-  tag: "checkbox",
-
-  before: function (state, tagInfo) {
-    let token = state.push("text", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "checkbox_open";
-  },
-
-  after: function (state, openToken) {
-    const items = getListItems(state.tokens, openToken);
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-checkbox"]];
-    attributes.push([DATA_PREFIX + "type", "checkbox"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("checkbox_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    for (let o = 0; o < items.length; o++) {
-      let item_token = items[o][0];
-      let text = items[o][1];
-
-      item_token.attrs = item_token.attrs || [];
-      let md5Hash = md5(JSON.stringify([text]));
-      item_token.attrs.push([DATA_PREFIX + "option-id", md5Hash]);
-    }
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("checkbox_close", "div", -1);
-  },
-};
-
-const surveyDropdownRule = {
-  tag: "dropdown",
-
-  before: function (state, tagInfo) {
-    let token = state.push("text", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "dropdown_open";
-  },
-
-  after: function (state, openToken) {
-    const items = getListItems(state.tokens, openToken);
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-dropdown"]];
-    attributes.push([DATA_PREFIX + "type", "dropdown"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("dropdown_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    for (let o = 0; o < items.length; o++) {
-      let item_token = items[o][0];
-      let text = items[o][1];
-
-      item_token.attrs = item_token.attrs || [];
-      let md5Hash = md5(JSON.stringify([text]));
-      item_token.attrs.push([DATA_PREFIX + "option-id", md5Hash]);
-    }
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("dropdown_close", "div", -1);
-  },
-};
-
-const surveyTextareaRule = {
-  tag: "textarea",
-
-  before: function (state, tagInfo) {
-    let token = state.push("textarea", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "textarea_open";
-  },
-
-  after: function (state, openToken) {
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-textarea"]];
-    attributes.push([DATA_PREFIX + "type", "textarea"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("textarea_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("textarea_close", "div", -1);
-  },
-};
-
-const surveyNumberRule = {
-  tag: "number",
-
-  before: function (state, tagInfo) {
-    let token = state.push("number", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "number_open";
-  },
-
-  after: function (state, openToken) {
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-number"]];
-    attributes.push([DATA_PREFIX + "type", "number"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("number_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("number_close", "div", -1);
-  },
-};
-
-const surveyStarRule = {
-  tag: "star",
-
-  before: function (state, tagInfo) {
-    let token = state.push("star", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "star_open";
-  },
-
-  after: function (state, openToken) {
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-star"]];
-    attributes.push([DATA_PREFIX + "type", "star"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("star_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("star_close", "div", -1);
-  },
-};
-
-const surveyThumbsRule = {
-  tag: "thumbs",
-
-  before: function (state, tagInfo) {
-    let token = state.push("thumbs", "", 0);
-    token.attrs = [];
-    token.bbcode_attrs = tagInfo.attrs;
-    token.bbcode_type = "thumbs_open";
-  },
-
-  after: function (state, openToken) {
-    const attrs = openToken.bbcode_attrs;
-    const attributes = [["class", "survey-thumbs"]];
-    attributes.push([DATA_PREFIX + "type", "thumbs"]);
-
-    addFieldId(attributes, attrs);
-
-    ALLOWLISTED_ATTRIBUTES.forEach((name) => {
-      if (attrs[name]) {
-        attributes.push([DATA_PREFIX + name, attrs[name]]);
-      }
-    });
-
-    let header = [];
-    let token = new state.Token("thumbs_open", "div", 1);
-    token.block = true;
-    token.attrs = attributes;
-    header.push(token);
-
-    replaceToken(state.tokens, openToken, header);
-    state.level = state.tokens[state.tokens.length - 1].level;
-    state.push("thumbs_close", "div", -1);
-  },
-};
-
-function newApiInit(helper) {
-  helper.registerOptions((opts, siteSettings) => {
-    opts.features.survey = !!siteSettings.surveys_enabled;
-    opts.surveyMaximumOptions = siteSettings.survey_maximum_options;
-  });
-  helper.registerPlugin((md) => {
-    md.block.bbcode.ruler.push("survey", surveyRule);
-    md.block.bbcode.ruler.push("radio", surveyRadioRule);
-    md.block.bbcode.ruler.push("checkbox", surveyCheckboxRule);
-    md.block.bbcode.ruler.push("dropdown", surveyDropdownRule);
-    md.block.bbcode.ruler.push("textarea", surveyTextareaRule);
-    md.block.bbcode.ruler.push("number", surveyNumberRule);
-    md.block.bbcode.ruler.push("star", surveyStarRule);
-    md.block.bbcode.ruler.push("thumbs", surveyThumbsRule);
-  });
+      replaceToken(state.tokens, openToken, [token]);
+      state.level = state.tokens[state.tokens.length - 1].level;
+      state.push(`${tag}_close`, "div", -1);
+    },
+  };
 }
 
 export function setup(helper) {
   helper.allowList([
     "div.survey",
-    "div.survey-radio",
-    "div.survey-checkbox",
-    "div.survey-dropdown",
-    "div.survey-textarea",
-    "div.survey-number",
-    "div.survey-star",
-    "div.survey-thumbs",
+    ...Object.keys(QUESTION_TYPES).map((tag) => `div.survey-${tag}`),
     "div.survey-info",
     "div.survey-container",
     "div.survey-buttons",
@@ -435,7 +217,17 @@ export function setup(helper) {
     "li[data-*]",
   ]);
 
-  newApiInit(helper);
+  helper.registerOptions((opts, siteSettings) => {
+    opts.features.survey = !!siteSettings.surveys_enabled;
+    opts.surveyMaximumOptions = siteSettings.survey_maximum_options;
+  });
+
+  helper.registerPlugin((md) => {
+    md.block.bbcode.ruler.push("survey", surveyRule);
+    Object.keys(QUESTION_TYPES).forEach((tag) =>
+      md.block.bbcode.ruler.push(tag, questionRule(tag))
+    );
+  });
 }
 
 /*!

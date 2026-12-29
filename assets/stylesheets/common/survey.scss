@@ -26,6 +26,27 @@
 
   .survey-field {
     padding-bottom: 1.25em;
+
+    &.--invalid {
+      border-inline-start: 3px solid var(--danger);
+      padding-inline-start: var(--space-3);
+      margin-inline-start: calc(-1 * (var(--space-3) + 3px));
+
+      .survey-field-dropdown,
+      .field-textarea textarea,
+      .field-number input[type="number"] {
+        border-color: var(--danger);
+      }
+    }
+
+    &__error {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: var(--space-2) 0 0;
+      color: var(--danger);
+      font-size: var(--font-down-1);
+    }
   }
 
   .field-question {

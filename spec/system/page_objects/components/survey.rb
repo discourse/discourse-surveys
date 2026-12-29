@@ -131,6 +131,16 @@ module PageObjects
       def has_no_required_indicator?
         component.has_no_css?(".field-question__required")
       end
+
+      def has_error?
+        @parent.has_css?(".survey-field.--invalid .field-question", text: @question_text) &&
+          component.has_css?(".survey-field__error")
+      end
+
+      def has_no_error?
+        @parent.has_no_css?(".survey-field.--invalid .field-question", text: @question_text) &&
+          component.has_no_css?(".survey-field__error")
+      end
     end
   end
 end

@@ -13,7 +13,13 @@ export default class SurveyDropdown extends Component {
   }
 
   <template>
-    <select class="survey-field-dropdown" {{on "change" this.changed}}>
+    <select
+      aria-describedby={{@errorId}}
+      aria-invalid={{if @invalid "true"}}
+      aria-labelledby="survey-question-{{@postId}}-{{@field.digest}}"
+      class="survey-field-dropdown"
+      {{on "change" this.changed}}
+    >
       <option label=" "></option>
       {{#each @field.options as |optionInfo|}}
         <option value={{optionInfo.digest}}>{{trustHTML
