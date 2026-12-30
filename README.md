@@ -42,7 +42,7 @@ All surveys must be wrapped in `[survey]` tags:
 
 - `name`: Unique identifier for the survey (defaults to "survey")
 - `title`: Optional title displayed at the top of the survey
-- `public`: Set to `true` to allow Discourse Workflows to process new submissions. Surveys are secret by default.
+- `public`: Set visibility (future feature)
 - `status`: Survey status (future feature)
 
 ### Field Types
@@ -319,11 +319,21 @@ Administrators can manage surveys from the admin panel at **Admin â†’ Plugins â†
 - All survey field questions must be unique within a single survey
 - Survey field questions cannot be blank
 
-## Route public submissions
+## Trigger Discourse Workflows
 
-For a star question with `key="setup"`, add `public="true"` to the opening survey tag. With Discourse Workflows enabled, select **Survey submitted** and scope the trigger to your topic. Connect **Check survey answer**, enter `setup` as the question key and set **At or below** to `2`. A missing answer follows the false branch.
+With Discourse Workflows enabled, add the **Survey submitted** trigger to a workflow. Optionally select a specific survey or scope the trigger with category, tag, or topic filters.
 
-The trigger includes the respondent, survey, post and topic IDs, and keyed star and number answers. It excludes written comments. Secret surveys do not start workflows.
+When a respondent submits a survey, the trigger runs after the response commits and outputs:
+
+- `survey_id`, `survey_name`, `survey_title`, `post_id`, and `topic_id`
+- `topic`, `user`, and `actor`
+- `answers`: an object keyed by each question's `key` (for example, `{{ $json.answers.satisfaction }}`)
+  - `star` and `number`: integer (or `null` when unanswered or out of range for star ratings)
+  - `radio`, `dropdown`, and `textarea`: string (or `null` when unanswered)
+  - `thumbs`: `"up"`, `"down"`, or `null`
+  - `checkbox`: array of selected option labels
+
+Connect built-in Workflows nodes such as **If** to branch on any answer (for example, `{{ $json.answers.satisfaction }}` equals `Dissatisfied`, or `{{ $json.answers.overall }}` is at most `2`) and **Send personal message** to notify staff with the submitted answers.
 
 ## Technical Details
 

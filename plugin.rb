@@ -23,7 +23,6 @@ add_admin_route("discourse_surveys.admin.title", "discourse-surveys", { use_new_
 after_initialize do
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node { DiscourseWorkflows::Nodes::SurveySubmitted::V1 }
-    register_discourse_workflows_node { DiscourseWorkflows::Nodes::SurveyAnswer::V1 }
   end
 
   require_relative "app/controller/discourse_surveys/survey_controller"
