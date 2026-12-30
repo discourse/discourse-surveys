@@ -175,6 +175,8 @@ module DiscourseSurveys
               )
             end
           end
+
+          DB.after_commit { DiscourseEvent.trigger(:survey_submitted, survey, acting_user: user) }
         end
       end
 

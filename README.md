@@ -319,6 +319,22 @@ Administrators can manage surveys from the admin panel at **Admin â†’ Plugins â†
 - All survey field questions must be unique within a single survey
 - Survey field questions cannot be blank
 
+## Trigger Discourse Workflows
+
+With Discourse Workflows enabled, add the **Survey submitted** trigger to a workflow. Optionally select a specific survey or scope the trigger with category, tag, or topic filters.
+
+When a respondent submits a survey, the trigger runs after the response commits and outputs:
+
+- `survey_id`, `survey_name`, `survey_title`, `post_id`, and `topic_id`
+- `topic`, `user`, and `actor`
+- `answers`: an object keyed by each question's `key` (for example, `{{ $json.answers.satisfaction }}`)
+  - `star` and `number`: integer (or `null` when unanswered or out of range for star ratings)
+  - `radio`, `dropdown`, and `textarea`: string (or `null` when unanswered)
+  - `thumbs`: `"up"`, `"down"`, or `null`
+  - `checkbox`: array of selected option labels
+
+Connect built-in Workflows nodes such as **If** to branch on any answer (for example, `{{ $json.answers.satisfaction }}` equals `Dissatisfied`, or `{{ $json.answers.overall }}` is at most `2`) and **Send personal message** to notify staff with the submitted answers.
+
 ## Technical Details
 
 ### Database Schema

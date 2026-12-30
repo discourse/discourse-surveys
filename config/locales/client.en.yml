@@ -18,3 +18,14 @@ en:
         export_tab: "Export"
         export_csv: "Export CSV"
         no_surveys: "No surveys have been created yet."
+    discourse_workflows:
+      node_unavailable:
+        requires_surveys: "Requires the Surveys plugin to be enabled"
+      nodes:
+        "trigger:survey_submitted": "Survey submitted"
+      node_descriptions:
+        "trigger:survey_submitted": "Runs when someone submits a survey. Includes the respondent, topic, and keyed answers."
+      survey_submitted:
+        survey_id: "Survey"
+        survey_id_description: "Limit to one survey, or leave blank to match any survey."
+        survey_id_placeholder: "Any survey"
