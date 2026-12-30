@@ -8,13 +8,14 @@ describe DiscourseSurveys::SurveyValidator do
   fab!(:post) { Fabricate(:post, topic: topic, user: user) }
 
   def validate(raw)
+    post.errors.clear
     post.raw = raw
     described_class.new(post).validate_surveys
   end
 
   describe "question keys" do
     it "rejects duplicate and malformed question keys" do
-      %w[setup wrong:key].each do |key|
+      %W[setup wrong:key 1setup #{"a" * 65}].each do |key|
         result = validate(<<~MD)
           [survey]
           [star key="setup" question="Rate setup"]
