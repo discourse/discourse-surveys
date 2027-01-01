@@ -27,4 +27,3 @@ tr_TR:
     field_is_required: "'%{question}' alanı zorunludur."
     invalid_option: "'%{question}' alanı için geçersiz seçenek."
     invalid_number: "'%{question}' alanının değeri, %{min} ile %{max} arasında bir sayı olmalıdır."
-    number_field_invalid_range: "Sayı alanlarında, en fazla %{count} seçenek içeren tam sayı değerleri kullanılmalıdır."

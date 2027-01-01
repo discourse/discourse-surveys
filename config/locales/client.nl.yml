@@ -10,7 +10,6 @@ nl:
       submit_response:
         title: "Verzend je reactie"
         label: "Verzenden"
-      survey_submitted: "Je reactie is verzonden!"
       user_responded: "Je hebt deze enquête al voltooid."
       admin:
         title: "Enquêtes"

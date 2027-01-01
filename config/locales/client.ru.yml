@@ -10,7 +10,6 @@ ru:
       submit_response:
         title: "Отправьте свой ответ"
         label: "Отправить"
-      survey_submitted: "Ответ успешно отправлен!"
       user_responded: "Вы уже прошли этот опрос."
       field_required: "Обязательный вопрос"
       admin:

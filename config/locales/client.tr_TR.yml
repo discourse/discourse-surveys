@@ -10,7 +10,6 @@ tr_TR:
       submit_response:
         title: "Yanıtınızı gönderin"
         label: "Gönder"
-      survey_submitted: "Yanıt başarıyla gönderildi!"
       user_responded: "Bu anketi daha önce doldurdunuz."
       admin:
         title: "Anketler"

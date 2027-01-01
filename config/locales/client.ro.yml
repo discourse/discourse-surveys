@@ -10,7 +10,6 @@ ro:
       submit_response:
         title: "Trimite răspunsul"
         label: "Trimite"
-      survey_submitted: "Răspunsul a fost trimis cu succes!"
       user_responded: "Ai completat deja acest sondaj."
       admin:
         title: "Sondaje"
