@@ -27,4 +27,3 @@ ar:
     field_is_required: "الحقل '%{question}' مطلوب."
     invalid_option: "خيار غير صالح للحقل '%{question}'."
     invalid_number: "يجب أن تكون قيمة الحقل \"%{question}\" عددًا بين %{min} و%{max}."
-    number_field_invalid_range: "يجب أن تستخدم الحقول الرقمية قيمًا من الأعداد الصحيحة، وبحد أقصى %{count} من الخيارات."
